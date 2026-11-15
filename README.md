@@ -4,7 +4,8 @@ HOLAAAA, Eemmhh puesss.. aca les dejo todo el quilombo que hice para crear un Re
 Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
 Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS) <3 .
 
-> ⚠️ **Estado: sin probar en el dispositivo.** Yo puess.. he bloqueado mi bootloader por cuestiones de seguridad y privacidad.. 💔. Y .. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores. Asi que... Ponte lentes que todavia sigue crudo 🙏😭
+> ⚠️ **Estado: sin probar en el dispositivo.** Yo puess.. he bloqueado mi bootloader por cuestiones de seguridad y privacidad.. 💔. Y .. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores. Asi que... Ponte lentes que todavia sigue crudo 🙏😭 (OJO, QUE AVANZO BASTANTE, ASI QUE. NO ES QUE PRACTICAMENTE ESTA UN DESMADRE, POR LO MENOS LOS ARCHIVOS ESCENCIALES YA SON CORRECTOS, O ESO DEDUZCO.. 💔)
+> 
 
 ## Especificaciones del dispositivo
 
