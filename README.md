@@ -1,9 +1,10 @@
+HOLAAAA, Eemmhh puesss.. aca les dejo todo el quilombo que hice para crear un Recovery Custom en el Redmi 15C (dew) y que honestamente.. necesito ayuda 💔
 # android_device_xiaomi_dew
 
 Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
-Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS).
+Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS) <3 .
 
-> ⚠️ **Estado: sin probar en el dispositivo.** El autor bloqueó el bootloader y no puede arrancar imágenes propias. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores.
+> ⚠️ **Estado: sin probar en el dispositivo.** Yo puess.. he bloqueado mi bootloader por cuestiones de seguridad y privacidad.. 💔. Y .. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores. Asi que... Ponte lentes que todavia sigue crudo 🙏😭
 
 ## Especificaciones del dispositivo
 
@@ -56,7 +57,7 @@ mka recoveryimage    # o bootimage / vendorbootimage según la partición de rec
 - [ ] Probar arranque, touch, pantalla, ADB, MTP, flasheo de zips
 - [ ] Documentar errores conocidos
 
-### ROM (futuro)
+### ROM ( Si me ayudas con esto. Estupendo! ;D) (Solo.. hablame wey)
 - [ ] Generar tree base a partir del dump del firmware stock
 - [ ] Crear `device.mk`, `lineage_dew.mk`, `AndroidProducts.mk`
 - [ ] Conseguir/compilar el kernel (o definir uso de prebuilt)
@@ -64,17 +65,18 @@ mka recoveryimage    # o bootimage / vendorbootimage según la partición de rec
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
 - [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
 
+y.. para los que carecen de conocimiento razonal.. (No no, es broma) 💔🤞
 ## Cómo contribuir
 
 1. Haz un fork del repositorio.
 2. Si tienes un Redmi 15C 4G con el bootloader desbloqueado, prueba la compilación y reporta los resultados en un *issue* (incluye logs y la versión del firmware).
 3. Envía *pull requests* con correcciones; indica qué se probó y qué no.
 
-Si estás interesado en **tomar el mantenimiento** del proyecto, abre un *issue*: el autor original no puede probarlo en el dispositivo.
+Si estás interesado en **tomar el mantenimiento** del proyecto, abre un *issue*: Serias mi nuevo conejillo de indias :D
 
 ## Créditos y licencia
 
 - Autor original del tree: **etanquispem-sys**.
-- Documentación y asistencia técnica: **Sohoris** (asistente de IA, creado con Claude de Anthropic).
+- Documentación y asistencia técnica: **Sohoris**
 - Basado en las plantillas y la documentación de OrangeFox, TWRP y LineageOS.
-- Licencia: **Apache License 2.0** (agregar el archivo `LICENSE` al repositorio).
+- Licencia: **Apache License 2.0** 
