@@ -1,0 +1,80 @@
+# android_device_xiaomi_dew
+
+Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
+Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS).
+
+> ⚠️ **Estado: sin probar en el dispositivo.** El autor bloqueó el bootloader y no puede arrancar imágenes propias. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores.
+
+## Especificaciones del dispositivo
+
+> Completar / verificar con los dumps del firmware stock.
+
+| Campo | Valor |
+|---|---|
+| Dispositivo | Xiaomi Redmi 15C 4G |
+| Codename | `dew` |
+| SoC | MediaTek (verificar modelo exacto) |
+| Particiones | Verificar si usa A/B y si son dinámicas (`super`) |
+| Arquitectura | arm64 (verificar si el userspace es 64 bits completo) |
+| Android de fábrica | Verificar versión del firmware stock |
+
+## Qué contiene el repositorio
+
+- `BoardConfig.mk`: configuración de placa y particiones (**sin probar**).
+- Archivos del device tree para recovery.
+
+## Qué falta (para ROM)
+
+Ver la lista de pendientes más abajo. Resumen: `device.mk`, `lineage_dew.mk` (o equivalente), `AndroidProducts.mk`, árbol de **vendor** con blobs propietarios, fuente del **kernel**, sepolicy, overlays y manifiestos de HAL.
+
+## Cómo construir (recovery)
+
+```bash
+# 1. Sincronizar el árbol de la rama de OrangeFox/TWRP elegida (indicar rama usada)
+# 2. Clonar este repositorio en:
+git clone https://github.com/etanquispem-sys/android_device_xiaomi_dew device/xiaomi/dew
+# 3. Compilar
+source build/envsetup.sh
+lunch twrp_dew-eng   # o el nombre correspondiente al árbol usado
+mka recoveryimage    # o bootimage / vendorbootimage según la partición de recovery
+```
+
+> Ajustar el nombre de `lunch` y la rama base según la configuración real del árbol. Este bloque es una guía y no se ha verificado con una compilación completa.
+
+## Recursos necesarios
+
+- **Firmware stock** (fastboot ROM oficial de Xiaomi): anotar aquí la versión exacta usada para los dumps.
+- **Fuente del kernel**: revisar el repositorio MiCode de Xiaomi en GitHub y anotar el enlace/rama del dispositivo.
+- Herramienta de dump de firmware para extraer `boot`, `vendor_boot`, `vendor`, `system`, etc.
+
+## Pendientes
+
+### Recovery
+- [ ] Verificar que compila de forma limpia
+- [ ] Confirmar esquema de particiones (A/B, dinámicas) y `fstab`
+- [ ] Revisar soporte de cifrado/decriptado de `/data`
+- [ ] Probar arranque, touch, pantalla, ADB, MTP, flasheo de zips
+- [ ] Documentar errores conocidos
+
+### ROM (futuro)
+- [ ] Generar tree base a partir del dump del firmware stock
+- [ ] Crear `device.mk`, `lineage_dew.mk`, `AndroidProducts.mk`
+- [ ] Conseguir/compilar el kernel (o definir uso de prebuilt)
+- [ ] `extract-files.sh` + `proprietary-files.txt` y árbol de vendor
+- [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
+- [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
+
+## Cómo contribuir
+
+1. Haz un fork del repositorio.
+2. Si tienes un Redmi 15C 4G con el bootloader desbloqueado, prueba la compilación y reporta los resultados en un *issue* (incluye logs y la versión del firmware).
+3. Envía *pull requests* con correcciones; indica qué se probó y qué no.
+
+Si estás interesado en **tomar el mantenimiento** del proyecto, abre un *issue*: el autor original no puede probarlo en el dispositivo.
+
+## Créditos y licencia
+
+- Autor original del tree: **etanquispem-sys**.
+- Documentación y asistencia técnica: **Sohoris** (asistente de IA, creado con Claude de Anthropic).
+- Basado en las plantillas y la documentación de OrangeFox, TWRP y LineageOS.
+- Licencia: **Apache License 2.0** (agregar el archivo `LICENSE` al repositorio).
