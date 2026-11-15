@@ -65,8 +65,9 @@ mka recoveryimage    # o bootimage / vendorbootimage según la partición de rec
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
 - [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
 
-y.. para los que carecen de conocimiento razonal.. (No no, es broma) 💔🤞
+
 ## Cómo contribuir
+y.. para los que carecen de conocimiento razonal.. (No no, es broma) 💔🤞
 
 1. Haz un fork del repositorio.
 2. Si tienes un Redmi 15C 4G con el bootloader desbloqueado, prueba la compilación y reporta los resultados en un *issue* (incluye logs y la versión del firmware).
