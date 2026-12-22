@@ -1,0 +1,8 @@
+# Los makefiles, el fstab y los .rc de Android deben ir siempre con LF.
+# Un CR al final de un valor rompe ifeq(...,true) y las listas en make.
+*.mk        text eol=lf
+*.rc        text eol=lf
+*.fstab     text eol=lf
+*.md        text eol=lf
+# El DTB es binario: nunca convertir finales de linea.
+prebuilt/dtb binary

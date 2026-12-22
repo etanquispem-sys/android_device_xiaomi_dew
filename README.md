@@ -15,19 +15,20 @@ Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se 
 |---|---|
 | Dispositivo | Xiaomi Redmi 15C 4G |
 | Codename | `dew` |
-| SoC | MediaTek (verificar modelo exacto) |
-| Particiones | Verificar si usa A/B y si son dinámicas (`super`) |
-| Arquitectura | arm64 (verificar si el userspace es 64 bits completo) |
+| SoC | MediaTek, plataforma `mt6768` (placa `dew`) |
+| Particiones | A/B con Virtual A/B (compresión). `super` de 9663676416 B, sin slot. No tiene partición `recovery`: el recovery va dentro de `vendor_boot` (header v4, 64 MiB) |
+| Arquitectura | arm64-v8a, userspace `zygote64_32` (64 + 32 bits) |
 | Android de fábrica | Verificar versión del firmware stock |
 
 ## Qué contiene el repositorio
 
-- `BoardConfig.mk`: configuración de placa y particiones (**sin probar**).
-- Archivos del device tree para recovery.
+- `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa, producto y particiones (**sin probar**).
+- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery.
+- `prebuilt/dtb`: DTB extraído del `vendor_boot.img` stock (obligatorio para `vendor_boot` v4).
 
 ## Qué falta (para ROM)
 
-Ver la lista de pendientes más abajo. Resumen: `device.mk`, `lineage_dew.mk` (o equivalente), `AndroidProducts.mk`, árbol de **vendor** con blobs propietarios, fuente del **kernel**, sepolicy, overlays y manifiestos de HAL.
+Ver la lista de pendientes más abajo. Resumen: `lineage_dew.mk` (o equivalente; `device.mk` y `AndroidProducts.mk` ya existen para el recovery), árbol de **vendor** con blobs propietarios, fuente del **kernel**, sepolicy, overlays y manifiestos de HAL.
 
 ## Cómo construir (recovery)
 
@@ -38,10 +39,10 @@ git clone https://github.com/etanquispem-sys/android_device_xiaomi_dew device/xi
 # 3. Compilar
 source build/envsetup.sh
 lunch twrp_dew-eng   # o el nombre correspondiente al árbol usado
-mka recoveryimage    # o bootimage / vendorbootimage según la partición de recovery
+mka vendorbootimage   # el dew no tiene partición recovery: va dentro de vendor_boot
 ```
 
-> Ajustar el nombre de `lunch` y la rama base según la configuración real del árbol. Este bloque es una guía y no se ha verificado con una compilación completa.
+> Para compilar en GitHub Actions (workflow TWRP Recovery Builder 2024): `DEVICE_TREE` = este repositorio, `DEVICE_TREE_BRANCH` = `main`, `DEVICE_PATH` = `device/xiaomi/dew`, `DEVICE_NAME` = `dew` y `BUILD_TARGET` = `vendorboot`. El `prebuilt/dtb` sale del `vendor_boot.img` stock. Este bloque no se ha verificado con una compilación completa.
 
 ## Recursos necesarios
 
@@ -60,7 +61,7 @@ mka recoveryimage    # o bootimage / vendorbootimage según la partición de rec
 
 ### ROM ( Si me ayudas con esto. Estupendo! ;D) (Solo.. hablame wey)
 - [ ] Generar tree base a partir del dump del firmware stock
-- [ ] Crear `device.mk`, `lineage_dew.mk`, `AndroidProducts.mk`
+- [ ] Crear `lineage_dew.mk` (`device.mk` y `AndroidProducts.mk` ya existen para el recovery)
 - [ ] Conseguir/compilar el kernel (o definir uso de prebuilt)
 - [ ] `extract-files.sh` + `proprietary-files.txt` y árbol de vendor
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT

@@ -5,6 +5,12 @@ on init
     setprop sys.usb.controller "musb-hdrc"
     setprop sys.usb.ffs.aio_compat 0
 
+    # Touch Novatek NT36528 [V]: modulos del vendor_dlkm stock (OS4.0.8.0.XBNMIXM, kernel 6.6.118).
+    # Orden por dependencias de lsmod [V]. Paneles p15a, miev, mtk_disp_notify y mediatek_drm ya los carga el init de vendor_boot [V].
+    insmod /lib/modules/dew/lct_tp.ko
+    insmod /lib/modules/dew/xiaomi_touch.ko
+    insmod /lib/modules/dew/nt36528_spi.ko
+
 on post-fs
     # Soporte A/B para la region de arranque eMMC/UFS
     symlink /dev/block/sda /dev/block/mmcblk0boot0

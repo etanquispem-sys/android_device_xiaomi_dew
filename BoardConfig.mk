@@ -1,4 +1,4 @@
-# BoardConfig.mk v0.10 - dew (Redmi 15C 4G, MT6768)
+# BoardConfig.mk v0.11 - dew (Redmi 15C 4G, MT6768)
 #
 # Leyenda (siempre en lineas aparte, nunca detras de un valor):
 #   [V] verificado en tus imagenes, en fastboot o en lsmod
@@ -22,7 +22,7 @@ AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := boot init_boot vendor_boot dtbo vbmeta vbmeta_system vbmeta_vendor
 # Marcador de diagnostico (se puede quitar despues). Sale en el log como "warning: DEW-DIAG ..."
 # y dice con certeza que version del arbol uso el build y que valor tenia AB_OTA_PARTITIONS.
-$(warning DEW-DIAG v0.10 AB_OTA_PARTITIONS=$(AB_OTA_PARTITIONS))
+$(warning DEW-DIAG v0.11 AB_OTA_PARTITIONS=$(AB_OTA_PARTITIONS))
 
 # Arquitectura [V] abi arm64-v8a, zygote64_32. Variantes [E] conservadoras
 TARGET_ARCH := arm64
@@ -119,12 +119,12 @@ TARGET_SCREEN_HEIGHT := 1600
 TW_THEME := portrait_hdpi
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TW_FRAMERATE := 60
-# Brillo [?]. OrangeFox exige TW_MAX_BRIGHTNESS (error del build #3, orangefox.mk:709).
-# Valores provisionales tipicos de MediaTek, tomados del arbol de referencia MT6769H [R]. Confirmar con:
+# Brillo [V] (max_brightness leido en el telefono con adb + su: 4095). OrangeFox exige TW_MAX_BRIGHTNESS (error del build #3, orangefox.mk:709).
+# El valor por defecto es ~58% del maximo (antes 1200 de 2047). Comando usado:
 #   adb shell cat /sys/class/leds/lcd-backlight/max_brightness
 TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
-TW_MAX_BRIGHTNESS := 2047
-TW_DEFAULT_BRIGHTNESS := 1200
+TW_MAX_BRIGHTNESS := 4095
+TW_DEFAULT_BRIGHTNESS := 2400
 TW_EXTRA_LANGUAGES := true
 TW_USE_TOOLBOX := true
 TW_INCLUDE_REPACKTOOLS := true
@@ -149,8 +149,9 @@ TW_INCLUDE_FASTBOOTD := true
 # Sus modulos viven en vendor_dlkm y NO estan en el recovery stock.
 # Orden segun dependencias de lsmod [V]: lct_tp -> xiaomi_touch -> nt36528_spi.
 # El resto (miev, mtk_disp_notify, mtk_panel_ext, spi-mt65xx, paneles p15a) ya va en vendor_boot [V].
-# [E] lista de modulos entre comillas; requiere montar /vendor_dlkm
-TW_LOAD_VENDOR_MODULES := "lct_tp.ko xiaomi_touch.ko nt36528_spi.ko"
+# Se cargan con insmod desde init.recovery.mt6768.rc. Los .ko estan en recovery/root/lib/modules/dew/ (copiados del vendor_dlkm stock OS4.0.8.0.XBNMIXM [V]).
+# TW_LOAD_VENDOR_MODULES queda desactivado: el cargador de TWRP necesita montar /vendor_dlkm o un modules.dep propio.
+# TW_LOAD_VENDOR_MODULES := "lct_tp.ko xiaomi_touch.ko nt36528_spi.ko"
 
 # [?] Pendiente: TW_INPUT_BLACKLIST
 # [?] TW_EXCLUDE_DEFAULT_USB_INIT no se activa: init.recovery.mt6768.rc fija musb-hdrc + configfs [V]
