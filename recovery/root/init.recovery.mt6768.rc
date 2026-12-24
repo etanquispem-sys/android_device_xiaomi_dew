@@ -1,4 +1,6 @@
 # Basado en init.recovery.mt6768.rc del recovery stock
+# Crypto HAL init: the vendor package is staged locally, never committed as blobs.
+import /init.recovery.crypto.rc
 # Se omite la linea exec de /system/bin/mtk_plpath_utils: ese binario no esta en este ramdisk
 on init
     setprop sys.usb.configfs 1
