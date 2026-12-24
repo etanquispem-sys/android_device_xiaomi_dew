@@ -8,6 +8,10 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
 # [E] la ruta del makefile comun de la rama puede variar; si falta, el log lo dira
 $(call inherit-product-if-exists, vendor/twrp/config/common.mk)
 
+# [V] ro.product.first_api_level=35 on the running stock firmware.
+# Required by fs_mgr/vold to select the dm-default-key options format.
+PRODUCT_SHIPPING_API_LEVEL := 35
+
 # [E] plataforma para los scripts de OrangeFox/TWRP
 PRODUCT_PLATFORM := mt6768
 
