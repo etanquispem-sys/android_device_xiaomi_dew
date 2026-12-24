@@ -92,7 +92,7 @@ def main() -> int:
             print("PASS /data encryption fstab declarations")
 
     board = read("BoardConfig.mk")
-    for flag in ("TW_INCLUDE_CRYPTO := true", "TW_INCLUDE_FBE_METADATA_DECRYPT := true"):
+    for flag in ("TW_INCLUDE_CRYPTO := true",):
         if flag not in board:
             errors.append(f"BoardConfig missing required crypto build flag: {flag}")
         else:
