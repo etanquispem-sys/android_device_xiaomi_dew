@@ -1,50 +1,26 @@
-# Auditoría estática del device tree dew
+# Auditoría del device tree dew y resultados de hardware
 Fecha: 2026-12-24
-Base: main @ 6c707c2703de61678e74c6410d57890a5d0b629e
 
-Esta auditoría describe solo el contenido fuente visible en GitHub. No equivale a una compilación ni a pruebas de hardware.
+## Resultado de hardware
+- Recovery TWRP 3.7.1_12-0 arranca desde vendor_boot_b y ADB recovery funciona.
+- Slot activo _b.
+- Montaje manual EROFS read-only: PASS en las ocho particiones lógicas: system, system_ext, vendor, product, mi_ext, vendor_dlkm, odm_dlkm y system_dlkm.
+- Montaje manual F2FS read-only de metadata: PASS; existe /metadata/vold/metadata_encryption.
+- Montaje de /vendor read-only: PASS; vendor contiene teei_daemon, KeyMint beanpod v3, Gatekeeper beanpod y vibrator MediaTek.
+- /data: FAIL. Recovery intenta F2FS sobre /dev/block/mmcblk0p59 y falla Invalid argument. No hay dm-default-key userdata mapping.
+- El log de TWRP no encuentra vendor manifest y reporta versión Keymaster vacía porque /vendor no está montado.
+- MTP, touch, vibrator, backup/restore y descifrado FBE no están certificados.
 
-## Inventario
-- BoardConfig.mk
-- device.mk
-- AndroidProducts.mk
-- twrp_dew.mk / fox_dew.mk
-- recovery.fstab
-- recovery/root/init.recovery.mt6768.rc
-- tres módulos touch en recovery/root/lib/modules/dew/
-- prebuilt/dtb
+## Corrección de hallazgo previo
+Los servicios vendor no faltan en el firmware. Faltan en el ramdisk y no están iniciados porque la partición lógica vendor no se monta automáticamente en v8. El problema es integración/montaje/ABI, no ausencia absoluta de los binarios en el dispositivo.
 
-No hay .github/workflows ni árbol vendor en el repositorio actual.
+## Fuente
+- recovery.fstab: activar las ocho particiones lógicas con filesystem EROFS y flags logical;slotselect. La prueba manual read-only confirma los mapper y filesystem, pero la ruta automática TWRP sigue pendiente.
+- /data: declarar fileencryption, keydirectory e inlinecrypt. Esto describe la configuración pero no implementa dm-default-key.
+- tools/audit_device_tree.py: CI valida que todas las entradas lógicas y las opciones de /data estén presentes.
 
-## Discrepancias corregidas en documentación
-- Las particiones lógicas no están declaradas como entradas activas: las ocho líneas se encuentran comentadas en recovery.fstab.
-- La fstab de /data declara fileencryption, pero no contiene keydirectory de metadata encryption ni implementa el mapping dm-default-key.
-- El README mencionaba un workflow de build de 2024, pero el repositorio no contiene ese workflow ni evidencia de una ejecución.
-- No existe integración vendor completa para KeyMint, Gatekeeper, TEE y vibrator.
-- El nivel PLATFORM_SECURITY_PATCH 2127-12-31 es artificial/futuro; se deja señalado para que se sustituya por el dato real o se elimine si no aplica. No se cambia sin build.
-- PLATFORM_VERSION 99.87.36 también requiere confirmación con la rama TWRP elegida.
-- La presencia de módulos .ko no valida que puedan cargarse en el kernel usado por recovery.
+## Compatibilidad
+El recovery activo declara SDK 32; el vendor es Android 17/API 37. La compatibilidad de base/framework y las interfaces HAL deben verificarse mediante build nativo.
 
-## Decisiones de esta rama
-Solo se corrige documentación y se registra auditoría. No se alteran archivos de configuración o blobs porque todavía no hay un build reproducible que permita atribuir resultados a cambios concretos.
-
-## Referencias oficiales consultadas
-- TWRP build FAQ: https://twrp.me/faq/howtocompiletwrp.html
-- TWRP maintainer functional test checklist: https://test.twrp.me/faq/OfficialMaintainer.html
-
-## Criterio de aceptación de próximos parches
-Cada cambio funcional debe:
-1. Identificar el error observable y el archivo afectado.
-2. Conservar copia/hash del original.
-3. Aplicar un cambio mínimo y explicable.
-4. Compilar en una base fijada.
-5. Adjuntar log de build y comparar artefactos.
-6. Validar en recovery sin operaciones destructivas hasta completar pruebas.
-
-
-## Automatización añadida en esta rama
-- `.github/workflows/tree-audit.yml` ejecuta la auditoría estructural en pushes a main, pull requests hacia main y ejecución manual.
-- `tools/audit_device_tree.py` comprueba archivos esenciales, entradas lógicas, opciones de /data, valores sospechosos de BoardConfig, imports init y presencia de módulos touch.
-- Los hallazgos conocidos se notifican como WARNING; solo faltantes de archivos esenciales fallan el job. Esto evita presentar condiciones todavía no resueltas como errores inesperados.
-- Este workflow NO compila TWRP, NO valida dependencias ELF/ABI, NO prueba metadata encryption y NO sustituye pruebas en el dispositivo.
-- La primera ejecución de GitHub Actions queda pendiente de que GitHub procese la actualización del PR.
+## Límites
+No hay build nativo de TWRP en esta máquina. La auditoría CI no compila recovery. No se han modificado particiones persistentes.
