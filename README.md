@@ -4,7 +4,7 @@ HOLAAAA, Eemmhh puesss.. aca les dejo todo el quilombo que hice para crear un Re
 Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
 Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS) <3 .
 
-> **Estado: prototipo experimental; no es una recovery estable.** La imagen activa de pruebas es `vendor_boot_twrp_v8_no_logical.img`, instalada en `vendor_boot_b` y verificada localmente por SHA-256 el 2026-12-24. TWRP arranca, pero el montaje/descifrado de `/data` sigue sin funcionar. La imagen v8 fue repackeada y no se produjo mediante una compilación nativa reproducible de este árbol. Las entradas de particiones lógicas en `recovery.fstab` siguen comentadas; por tanto, no están habilitadas. La configuración de crypto, HAL de vibración, MTP y montaje lógico sigue pendiente de compilación y pruebas. No usar para wipes, formateos, flasheos ni restauraciones hasta validar cada ruta. Ver [RECOVERY_STATUS.md](RECOVERY_STATUS.md) y [TREE_AUDIT.md](TREE_AUDIT.md).
+> **Estado: prototipo experimental; no es una recovery estable.** La imagen activa de pruebas es `vendor_boot_twrp_v8_no_logical.img`, instalada en `vendor_boot_b` y verificada localmente por SHA-256 el 2026-12-24. TWRP arranca, pero el montaje/descifrado de `/data` sigue sin funcionar. La imagen v8 fue repackeada y no se produjo mediante una compilación nativa reproducible de este árbol. **Distinción importante:** la v8 instalada no contiene las entradas lógicas; el `recovery.fstab` actual de la rama crypto sí las declara activas (`logical;slotselect`), pero todavía no se han compilado ni probado desde este árbol. La configuración de crypto, HAL de vibración, MTP y montaje lógico sigue pendiente de compilación y pruebas. No usar para wipes, formateos, flasheos ni restauraciones hasta validar cada ruta. Ver [RECOVERY_STATUS.md](RECOVERY_STATUS.md) y [TREE_AUDIT.md](TREE_AUDIT.md).
 
 ## Especificaciones del dispositivo
 
@@ -57,7 +57,10 @@ mka vendorbootimage
 ### Recovery
 - [ ] Verificar que compila de forma limpia desde un manifest fijado
 - [ ] Confirmar esquema A/B, Virtual A/B, particiones dinámicas y sintaxis de `recovery.fstab`
-- [ ] Implementar metadata encryption y descifrado FBE de `/data` de forma compatible con los HAL vendor
+- [ ] Integrar y compilar policy SELinux de recovery para Microtrust/KeyMint/Beanpod
+- [ ] Arrancar TEE/KeyMint/Gatekeeper en recovery y validar Binder/VINTF + linker namespace
+- [ ] Crear dm-default-key, montar F2FS y desbloquear FBE v2 con credenciales
+- [ ] Generar una imagen reproducible; todavía no existe una imagen nueva
 - [ ] Probar arranque, touch, pantalla, ADB, MTP, sideload y reinicios
 - [ ] Probar backups/restores y particiones críticas con una matriz de pruebas documentada
 - [ ] Documentar errores conocidos y hashes de cada imagen candidata
@@ -69,6 +72,15 @@ mka vendorbootimage
 - [ ] `extract-files.sh` + `proprietary-files.txt` y árbol de vendor
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
 - [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
+
+## Auditorías de cifrado de /data
+
+- [PBRP miatoll como referencia de fstab/FBEv2](PBRP_MIATOLL_REFERENCE_AUDIT_20261224.md) (no se copió su HAL Qualcomm).
+- [Integración de metadata encryption en dew](DEW_METADATA_ENCRYPTION_INTEGRATION_20261224.md).
+- [Bloqueo de SELinux para Microtrust/KeyMint en recovery](DEW_RECOVERY_SELINUX_BLOCKER_20261224.md).
+- [Mapa de evidencia SELinux de recovery](DEW_RECOVERY_SELINUX_EVIDENCE_MAP_20261224.md).
+
+Estado actual: la entrada de recovery declara AES-256-XTS para metadata encryption, pero el RC de TEE/KeyMint permanece desactivado hasta integrar la policy SELinux. No hay una imagen compilada ni descifrado validado.
 
 ## Cómo contribuir
 

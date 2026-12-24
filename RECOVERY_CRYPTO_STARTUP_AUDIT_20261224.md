@@ -72,3 +72,16 @@ Passed:
 
 ## Decision
 The corrected ordering removes a known dependency cycle, and the vendor package has been staged and hash-checked. This is still not evidence that the init parser accepts the final ramdisk, that the services start in recovery, or that `/data` decrypts. Do not flash until a native crypto-enabled TWRP build passes runtime validation.
+
+
+## Addendum — 2026-12-24: bloque SELinux de recovery
+
+Una inspección de la OTA confirmó que el prefijo `vendor.soter.teei.` se etiqueta como `vendor_mtk_soter_teei_prop` en `vendor_property_contexts`. La OTA también define contextos de archivo específicos para `teei_daemon`, KeyMint/Gatekeeper Beanpod y nodos Microtrust como `/dev/teei_client`, `/dev/teei_config`, `/dev/tz_vfs` y `/dev/ut_keymaster`.
+
+Estos contextos y los tipos/reglas correspondientes no se han incorporado ni compilado dentro de la policy del recovery. La presencia de los blobs y un grafo ELF resuelto no resuelven esa brecha. No se debe importar todo el `vendor_sepolicy.cil` de forma ciega ni usar SELinux permissive para enmascararla.
+
+**Decisión actual en la rama `crypto/dew-pbrp-metadata-20261224`:** el RC experimental se conserva, pero ya no se importa desde `init.recovery.mt6768.rc`. La activación queda bloqueada hasta compilar una policy recovery específica y validar etiquetas, permisos de nodos, Binder/AIDL, VINTF e init.
+
+La entrada /data de recovery se actualizó para declarar `metadata_encryption=aes-256-xts`, sin `wrappedkey_v0`. La entrada stock del firmware no incluye explícitamente el token metadata_encryption; AES-256-XTS corresponde al algoritmo por defecto de metadata crypt en la ruta AOSP inspeccionada. Detalles: `DEW_METADATA_ENCRYPTION_INTEGRATION_20261224.md`.
+
+No se ha realizado build, arranque, descifrado, ni escritura persistente en el teléfono.

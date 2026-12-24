@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fail-fast structural checks for the dew recovery device tree.
+"""Fail-fast source checks for the dew recovery device tree.
 
-This is a source-level gate. It does not replace a native TWRP build or hardware
-validation of metadata encryption, KeyMint, Gatekeeper, TEE, touch, or USB.
+These checks validate declarations and guardrails only. They do not prove that
+TWRP builds, that MediaTek KeyMint/TEE services start, or that /data decrypts.
 """
 from __future__ import annotations
 
@@ -80,16 +80,21 @@ def main() -> int:
         errors.append("missing active /data fstab entry")
     else:
         flags = data[2]
-        if "fileencryption=" not in flags:
-            errors.append("/data: fileencryption option missing")
-        if "keydirectory=/metadata/vold/metadata_encryption" not in flags:
-            errors.append("/data: expected metadata keydirectory missing")
-        if "inlinecrypt" not in flags:
-            errors.append("/data: inlinecrypt option missing")
-        if all(token in flags for token in (
-            "fileencryption=", "keydirectory=/metadata/vold/metadata_encryption", "inlinecrypt"
-        )):
-            print("PASS /data encryption fstab declarations")
+        required_data_flags = (
+            "fileencryption=aes-256-xts:aes-256-cts:v2",
+            "metadata_encryption=aes-256-xts",
+            "keydirectory=/metadata/vold/metadata_encryption",
+            "inlinecrypt",
+        )
+        for token in required_data_flags:
+            if token not in flags:
+                errors.append(f"/data: required encryption declaration missing: {token}")
+        if "wrappedkey_v0" in flags or "wrappedkey" in flags:
+            errors.append("/data: wrapped-key mode is not evidenced by the dew stock fstab")
+        if all(token in flags for token in required_data_flags):
+            print("PASS /data FBE v2 + AES-256-XTS metadata declarations")
+        else:
+            notes.append("fstab declarations do not create dm-default-key or unlock FBE by themselves")
 
     board = read("BoardConfig.mk")
     for flag in ("TW_INCLUDE_CRYPTO := true",):
@@ -97,6 +102,16 @@ def main() -> int:
             errors.append(f"BoardConfig missing required crypto build flag: {flag}")
         else:
             print(f"PASS crypto build flag: {flag}")
+
+    if "TW_SKIP_ADDITIONAL_FSTAB := true" not in board:
+        errors.append("BoardConfig must keep the device recovery.fstab authoritative; otherwise TeamWin may replace /data and /metadata with the stock vendor fstab")
+    else:
+        print("PASS additional vendor fstab parsing disabled; custom dew /data and /metadata flags remain authoritative")
+
+    for mount in ("/data", "/metadata"):
+        count = sum(1 for entry in entries if entry[0] == mount)
+        if count != 1:
+            errors.append(f"recovery.fstab must contain exactly one {mount} entry, found {count}")
 
     device_mk = read("device.mk")
     shipping = re.search(r"^ *PRODUCT_SHIPPING_API_LEVEL *:?= *([0-9]+)", device_mk, re.M)
@@ -106,9 +121,7 @@ def main() -> int:
         errors.append(f"device.mk: expected shipping API 35 from stock ro.product.first_api_level, found {shipping.group(1)}")
     else:
         print("PASS PRODUCT_SHIPPING_API_LEVEL=35")
-    patch = re.search(r"^\s*PLATFORM_SECURITY_PATCH\s*:?=\s*(\S+)", board, re.M)
-    if patch and re.match(r"^2\d{3}-\d{2}-\d{2}$", patch.group(1)):
-        notes.append(f"review security patch value against target firmware: {patch.group(1)}")
+
     version = re.search(r"^ *PLATFORM_VERSION *:?= *(\S+)", board, re.M)
     if not version or version.group(1) != "17":
         errors.append("BoardConfig: PLATFORM_VERSION must match installed Android release 17 for KeyMint")
@@ -131,10 +144,11 @@ def main() -> int:
             errors.append(f"init imports path absent from tree: {target}")
 
     crypto_rc = read("recovery/root/init.recovery.crypto.rc")
-    if "import /init.recovery.crypto.rc" not in init:
-        errors.append("main recovery init does not import the crypto service definitions")
+    if "import /init.recovery.crypto.rc" in init:
+        errors.append("experimental crypto init must remain unimported until dew recovery SELinux contexts/policy are integrated and tested")
     else:
-        print("PASS crypto init is imported by the recovery init")
+        print("PASS experimental crypto init is not activated")
+
     for service in (
         "service teei_daemon",
         "service vendor.keymint-beanpod",
@@ -143,7 +157,7 @@ def main() -> int:
         if service not in crypto_rc:
             errors.append(f"crypto init service definition missing: {service}")
     if "on fs" not in crypto_rc or "start teei_daemon" not in crypto_rc:
-        errors.append("crypto init must start TEE from the fs trigger")
+        errors.append("crypto init must define the proposed TEE fs-stage startup")
     if "on property:vendor.soter.teei.init=INIT_OK" not in crypto_rc:
         errors.append("KeyMint/Gatekeeper must wait for the TEE-ready property")
     if re.search(r"(?m)^on property:init\.svc\.keystore2=running", crypto_rc):
@@ -155,14 +169,14 @@ def main() -> int:
     ):
         if f"chmod 0755 {executable}" not in crypto_rc:
             errors.append(f"crypto init lacks executable-mode guard: {executable}")
-    if not any(error.startswith("crypto init") or error.startswith("main recovery init") for error in errors):
-        print("PASS TEE/KeyMint/Gatekeeper init structure and ordering")
+    if not any(error.startswith(("crypto init", "experimental crypto init")) for error in errors):
+        print("PASS experimental TEE/KeyMint/Gatekeeper RC structure (not activated)")
 
     product = read("twrp_dew.mk")
     if "inherit-product, vendor/xiaomi/dew/dew-vendor.mk" not in product:
-        errors.append("twrp_dew.mk does not inherit the optional local crypto vendor package")
+        errors.append("twrp_dew.mk does not inherit the local crypto vendor package")
     else:
-        print("PASS optional local crypto vendor package hook")
+        print("PASS local crypto vendor package hook")
 
     if not (ROOT / "tools/extract_dew_crypto_vendor.ps1").is_file():
         errors.append("local stock-OTA crypto vendor extractor missing")
@@ -180,6 +194,9 @@ def main() -> int:
         errors.append("GitHub Actions workflow directory missing")
     else:
         print("PASS GitHub Actions workflow directory")
+
+    notes.append("Crypto service RC intentionally remains disabled pending recovery SELinux/property-context integration.")
+    notes.append("This audit does not run init, compile TWRP, start KeyMint, create dm-default-key, or decrypt /data.")
 
     for note in notes:
         print(f"NOTE: {note}")

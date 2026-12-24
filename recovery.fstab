@@ -1,4 +1,4 @@
-# recovery.fstab v0.6 - dew (Redmi 15C 4G)
+# recovery.fstab v0.7 - dew (Redmi 15C 4G)
 # Entries marked [V] are confirmed against stock fstab / runtime block layout.
 # Logical partitions were mounted manually read-only from recovery on 2026-12-24.
 # TWRP's own fstab parser and automatic mount path still require a native build test.
@@ -15,7 +15,7 @@
 
 # Data and metadata
 /metadata f2fs /dev/block/by-name/metadata flags=display="Metadata"
-/data f2fs /dev/block/by-name/userdata flags=display="Data";backup=1;wipeingui;wipeduringfactoryreset;fileencryption=aes-256-xts:aes-256-cts:v2;keydirectory=/metadata/vold/metadata_encryption;fsflags=inlinecrypt
+/data f2fs /dev/block/by-name/userdata flags=display="Data";backup=1;wipeingui;wipeduringfactoryreset;fileencryption=aes-256-xts:aes-256-cts:v2;metadata_encryption=aes-256-xts;keydirectory=/metadata/vold/metadata_encryption;fsflags=inlinecrypt
 /cache ext4 /dev/block/by-name/rescue flags=display="Cache";wipeingui
 
 # Factory partitions
