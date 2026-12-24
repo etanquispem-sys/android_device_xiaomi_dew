@@ -22,7 +22,7 @@ Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se 
 ## Qué contiene el repositorio
 
 - `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa y productos; aún no validada por una compilación limpia.
-- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery. Las entradas para particiones lógicas están comentadas y no se activan en el estado actual.
+- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery. Las ocho entradas de particiones lógicas están activas en el código fuente (`logical;slotselect`). Su montaje manual de solo lectura está documentado; el montaje automático mediante el parser de TWRP aún requiere una compilación nativa.
 - `recovery/root/lib/modules/dew/`: módulos de touch Novatek copiados del firmware observado; su carga y compatibilidad deben probarse en recovery.
 - [`RECOVERY_STATUS.md`](RECOVERY_STATUS.md): estado funcional y bloqueos.
 - [`TREE_AUDIT.md`](TREE_AUDIT.md): inconsistencias detectadas en la revisión estática.
