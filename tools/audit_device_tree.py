@@ -109,9 +109,20 @@ def main() -> int:
     patch = re.search(r"^\s*PLATFORM_SECURITY_PATCH\s*:?=\s*(\S+)", board, re.M)
     if patch and re.match(r"^2\d{3}-\d{2}-\d{2}$", patch.group(1)):
         notes.append(f"review security patch value against target firmware: {patch.group(1)}")
-    version = re.search(r"^\s*PLATFORM_VERSION\s*:?=\s*(\S+)", board, re.M)
-    if version and version.group(1).startswith("99."):
-        notes.append(f"confirm placeholder-like PLATFORM_VERSION against pinned TWRP base: {version.group(1)}")
+    version = re.search(r"^ *PLATFORM_VERSION *:?= *(\\S+)", board, re.M)
+    if not version or version.group(1) != "17":
+        errors.append("BoardConfig: PLATFORM_VERSION must match installed Android release 17 for KeyMint")
+    else:
+        print("PASS PLATFORM_VERSION=17")
+
+    patch_level = re.search(r"^ *PLATFORM_SECURITY_PATCH *:?= *(\\S+)", board, re.M)
+    if not patch_level or patch_level.group(1) != "2026-11-01":
+        errors.append("BoardConfig: PLATFORM_SECURITY_PATCH must match installed ROM 2026-11-01")
+    else:
+        print("PASS PLATFORM_SECURITY_PATCH=2026-11-01")
+
+    if re.search(r"^ *VENDOR_SECURITY_PATCH *:?=", board, re.M):
+        errors.append("BoardConfig: do not synthesize VENDOR_SECURITY_PATCH; stock property is empty")
 
     init = read("recovery/root/init.recovery.mt6768.rc")
     for target in re.findall(r"^\s*import\s+(\S+)", init, re.M):
