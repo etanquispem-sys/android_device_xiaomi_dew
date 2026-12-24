@@ -18,3 +18,15 @@
 - Backup: C:/Users/Sala de Estar/Desktop/TWRP_dew_Audit/source_backups/20261224_pre_skip_vendor_fstab (pre-edit file copies with matching SHA-256).
 - Verification: structural audit PASS (0 errors), Python py_compile PASS, git diff --check PASS, and pre-edit backups verified by SHA-256. No native build or device runtime test claimed.
 - Device impact: none. No flash, reboot, wipe, format, partition write, key read/export, RPMB access or provisioning performed.
+
+
+## Entry: SELinux evidence map and stale-state reconciliation
+
+- **Author:** ChatGPT (assisted source maintenance).
+- **Branch:** `crypto/dew-pbrp-metadata-20261224`.
+- **Files:** added `DEW_RECOVERY_SELINUX_EVIDENCE_MAP_20261224.md`; updated `README.md`, `RECOVERY_STATUS.md`, and this changelog.
+- **Before:** SELinux blocker was described at a high level; the branch status also contained a stale statement that the crypto RC was imported. README incorrectly said logical fstab entries were commented, although the current source branch declares them active.
+- **Change:** documented the exact stock vendor policy version (202404), Soter property label, executable labels, TEE/RPMB device labels, relevant domains and access distinctions; explained why stock versioned init transitions cannot be assumed in recovery. Corrected the RC state and distinguished the installed v8 image from the current source fstab.
+- **Reason:** avoid policy guesswork and eliminate contradictions between the active image, source tree and branch status.
+- **Backup:** `C:/Users/Sala de Estar/Desktop/TWRP_dew_Audit/source_backups/20261224_pre_selinux_evidence_map/`; four source files copied and SHA-256 verified before edits.
+- **Validation boundary:** source/documentation change only. No `.te` rules, CIL import, init activation, native build, recovery boot or device write. No RPMB access or key handling.

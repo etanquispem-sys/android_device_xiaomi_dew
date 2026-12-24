@@ -58,7 +58,7 @@ Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en
 
 ## Source integration update — 2026-12-24
 - The existing v8 recovery binary lacks the metadata-encryption routine and Keystore2 runtime files; it cannot create `dm-default-key` by fstab edits alone. Detailed binary inspection: `TWRP_V8_CRYPTO_BINARY_AUDIT_20261224.md`.
-- The PR branch now imports `init.recovery.crypto.rc`, which starts TEE on `on fs` and KeyMint/Gatekeeper only after `vendor.soter.teei.init=INIT_OK`; it sets executable mode on the three service binaries before start.
+- The PR branch keeps `init.recovery.crypto.rc` unimported from `init.recovery.mt6768.rc`. Its service order is only an experimental draft: TEE on `on fs`, KeyMint/Gatekeeper after `vendor.soter.teei.init=INIT_OK`. The services remain disabled pending recovery SELinux policy/context integration and runtime validation.
 - `twrp_dew.mk` conditionally inherits a local stock-OTA vendor package. The local extractor stages 56 required files and verifies all SHA-256 entries; proprietary blobs are excluded from the public repository.
 - Static ELF64 AArch64 dependency closure: 36 objects, 0 unresolved `DT_NEEDED`; this does not prove runtime symbol, linker namespace, Binder, VINTF, SELinux or KeyMint compatibility.
 - No native build, recovery boot with the new source, metadata mapping, FBE unlock or `/data` mount has been performed. No image was flashed.
@@ -74,3 +74,15 @@ Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en
 - Auditor estructural actualizado: ahora exige la declaración AES-XTS de metadata, rechaza wrapped-key no evidenciado y falla si el RC experimental vuelve a importarse prematuramente.
 - Nuevos informes: `DEW_METADATA_ENCRYPTION_INTEGRATION_20261224.md` y `DEW_RECOVERY_SELINUX_BLOCKER_20261224.md`.
 - No se ha compilado una imagen nueva, no se ha arrancado una recovery con estos cambios y no se ha probado la creación de dm-default-key ni el desbloqueo FBE. No se ha flasheado ni escrito ninguna partición persistente.
+
+
+## Auditoría SELinux ampliada — 2026-12-24
+
+- Se verificó que la OTA usa `plat_sepolicy_vers.txt=202404`.
+- `vendor_property_contexts` etiqueta `vendor.soter.teei.` como `vendor_mtk_soter_teei_prop`; el CIL concede acceso a dominios concretos, no al dominio recovery por defecto.
+- `vendor_file_contexts` diferencia `tee_exec`, `hal_keymint_default_exec`, `hal_gatekeeper_default_exec` y tipos dedicados para TEE client/config/VFS/RPMB/ut_keymaster.
+- El CIL stock contiene `tee_202404`, `hal_keymint_default` y `hal_gatekeeper_default`, con permisos distintos para nodos TEE y propiedad Soter. Las transiciones stock parten del init vendor versionado; no se pueden asumir en recovery.
+- TeamWin android-14.1 empaqueta contextos/servicios de plataforma y vendor hwservice, y añade Keystore2 bajo `TW_INCLUDE_CRYPTO`; esto no integra por sí mismo la policy vendor específica de dew.
+- Se añadió `DEW_RECOVERY_SELINUX_EVIDENCE_MAP_20261224.md` con el mapa de evidencias y la secuencia de integración.
+- No se escribieron reglas `.te`, no se importó `vendor_sepolicy.cil`, no se activó el RC y no se usó SELinux permissive. Se mantiene el bloqueo hasta fijar el manifest/base SELinux exacta de recovery y validar `neverallow`.
+- El único workflow presente en esta rama es `.github/workflows/tree-audit.yml`; no existe un workflow TWRP build configurado en el árbol actual.
