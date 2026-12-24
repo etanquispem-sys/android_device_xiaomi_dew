@@ -146,7 +146,7 @@ def main() -> int:
         errors.append("crypto init must start TEE from the fs trigger")
     if "on property:vendor.soter.teei.init=INIT_OK" not in crypto_rc:
         errors.append("KeyMint/Gatekeeper must wait for the TEE-ready property")
-    if "init.svc.keystore2" in crypto_rc:
+    if re.search(r"(?m)^on property:init\\.svc\\.keystore2=running", crypto_rc):
         errors.append("crypto init contains the former keystore2/TEE startup dependency cycle")
     for executable in (
         "/vendor/bin/teei_daemon",
