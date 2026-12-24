@@ -2,8 +2,9 @@
 # Leyenda: [V] verificado | [E] plantilla estandar | [?] pendiente
 $(call inherit-product, device/xiaomi/dew/device.mk)
 # Local proprietary crypto HAL package generated from the matching stock OTA.
-# It is intentionally optional in the public tree; blobs are not committed here.
-$(call inherit-product-if-exists, vendor/xiaomi/dew/dew-vendor.mk)
+# This local file is generated from the exact stock OTA; blobs are not committed here.
+# A missing package is a hard build error, never a silently non-decrypting image.
+$(call inherit-product, vendor/xiaomi/dew/dew-vendor.mk)
 
 # [V] ro.product.vendor.device y ro.product.board
 PRODUCT_DEVICE := dew
