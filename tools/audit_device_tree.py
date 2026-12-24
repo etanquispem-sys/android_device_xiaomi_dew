@@ -92,6 +92,20 @@ def main() -> int:
             print("PASS /data encryption fstab declarations")
 
     board = read("BoardConfig.mk")
+    for flag in ("TW_INCLUDE_CRYPTO := true", "TW_INCLUDE_FBE_METADATA_DECRYPT := true"):
+        if flag not in board:
+            errors.append(f"BoardConfig missing required crypto build flag: {flag}")
+        else:
+            print(f"PASS crypto build flag: {flag}")
+
+    device_mk = read("device.mk")
+    shipping = re.search(r"^\\s*PRODUCT_SHIPPING_API_LEVEL\\s*:?=\\s*(\\d+)", device_mk, re.M)
+    if not shipping:
+        errors.append("device.mk: PRODUCT_SHIPPING_API_LEVEL missing")
+    elif int(shipping.group(1)) != 35:
+        errors.append(f"device.mk: expected shipping API 35 from stock ro.product.first_api_level, found {shipping.group(1)}")
+    else:
+        print("PASS PRODUCT_SHIPPING_API_LEVEL=35")
     patch = re.search(r"^\s*PLATFORM_SECURITY_PATCH\s*:?=\s*(\S+)", board, re.M)
     if patch and re.match(r"^2\d{3}-\d{2}-\d{2}$", patch.group(1)):
         notes.append(f"review security patch value against target firmware: {patch.group(1)}")
