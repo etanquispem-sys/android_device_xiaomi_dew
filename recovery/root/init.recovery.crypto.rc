@@ -1,20 +1,28 @@
-# dew OS4.0.8.0.XBNMIXM recovery crypto startup
+# dew OS4.0.8.0.XBNMIXM recovery crypto startup (EXPERIMENTAL / DISABLED)
 #
-# Experimental recovery crypto wiring. The product requires the matching local
-# vendor/xiaomi/dew/dew-vendor.mk package before it can build. This file is
-# imported by init.recovery.mt6768.rc; service start is not considered validated
-# until the final ramdisk is parsed and boot-tested.
+# This file is intentionally NOT imported by init.recovery.mt6768.rc.
+# It is a draft service graph, not a boot-tested recovery configuration.
+#
+# Required before activation:
+# - recovery-specific SELinux policy for Microtrust device nodes and domains;
+# - property context for vendor.soter.teei.init using a type present in the
+#   recovery policy (the stock vendor type is vendor_mtk_soter_teei_prop);
+# - validated executable/file contexts and AIDL service-manager contexts;
+# - confirmation that staged vendor binaries and libraries resolve in the
+#   recovery linker namespace;
+# - init parser, Binder/VINTF and real recovery boot tests.
 #
 # Derived from the stock OS4.0.8.0.XBNMIXM Microtrust / Beanpod service
-# definitions. Deliberately excludes stock post-fs and post-fs-data actions
-# that create or change /data/vendor/* and persistent RPMB directories.
+# definitions. Stock post-fs/post-fs-data actions which create or modify
+# /data/vendor/* and persistent RPMB directories are intentionally excluded.
 #
-# Startup ordering matters:
-#   1. init "fs" trigger sets permissions on the TEE/RPMB nodes and starts TEE.
-#   2. teei_daemon reports vendor.soter.teei.init=INIT_OK.
-#   3. Only then are KeyMint and Gatekeeper started.
-#   4. keystore2 is NOT a prerequisite for starting TEE; waiting for it here
-#      would create a dependency cycle (keystore2 needs KeyMint).
+# Proposed startup order (not yet activated):
+#   1. Set verified device-node permissions and start teei_daemon.
+#   2. Wait for vendor.soter.teei.init=INIT_OK.
+#   3. Start KeyMint and Gatekeeper.
+#   4. Start keystore2 from the TWRP crypto build integration.
+#
+# Do not add setenforce 0, init_thh, keybox provisioning, or RPMB writes.
 
 service teei_daemon /vendor/bin/teei_daemon \
     -r 020b0000000000000000000000000000 \
@@ -59,10 +67,8 @@ service vendor.gatekeeper /vendor/bin/hw/android.hardware.gatekeeper-service.bea
     disabled
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/system/lib64/vendor_hal:/system/lib64
 
-# Match the stock Microtrust "on fs" startup point, but only touch device nodes
-# confirmed present on the running OS4.0.8.0.XBNMIXM system.
+# Proposed only. Device-node labels and policy have not been ported into recovery.
 on fs
-    # PRODUCT_COPY_FILES does not guarantee executable mode when blobs are staged on Windows.
     chmod 0755 /vendor/bin/teei_daemon
     chmod 0755 /vendor/bin/hw/android.hardware.security.keymint@3.0-service.beanpod
     chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper-service.beanpod
@@ -84,8 +90,6 @@ on fs
     chown root system /dev/mmcblk0rpmb
     start teei_daemon
 
-# This property is set by the Microtrust TEE after its transport is initialized.
-# Do not gate this on init.svc.keystore2: that would deadlock KeyMint startup.
 on property:vendor.soter.teei.init=INIT_OK
     start vendor.keymint-beanpod
     start vendor.gatekeeper
