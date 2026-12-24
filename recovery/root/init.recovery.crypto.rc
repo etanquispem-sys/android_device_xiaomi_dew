@@ -1,9 +1,9 @@
 # dew OS4.0.8.0.XBNMIXM recovery crypto startup
 #
-# Experimental wiring only. This file MUST remain unimported until:
-# - keystore2, vold, fscrypt and the matching KeyMint support are in the build;
-# - vendor HAL dependencies, linker namespaces, VINTF and SELinux are validated;
-# - init parsing and recovery boot are tested on a disposable test path.
+# Experimental recovery crypto wiring. The product requires the matching local
+# vendor/xiaomi/dew/dew-vendor.mk package before it can build. This file is
+# imported by init.recovery.mt6768.rc; service start is not considered validated
+# until the final ramdisk is parsed and boot-tested.
 #
 # Derived from the stock OS4.0.8.0.XBNMIXM Microtrust / Beanpod service
 # definitions. Deliberately excludes stock post-fs and post-fs-data actions
