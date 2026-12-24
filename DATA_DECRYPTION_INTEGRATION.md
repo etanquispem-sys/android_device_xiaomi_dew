@@ -70,3 +70,19 @@ CI now rejects placeholder versions, mismatched platform patch levels, and a syn
 
 ## Important Android 17 distinction
 The live stock userdata fstab does not declare `metadata_encryption=...:wrappedkey` or `wrappedkey_v0`. Do not add either option to recovery.fstab. Android 17 changes the hardware-wrapped-key implementation for devices that actually use wrapped keys, but that path is not evidenced for this userdata configuration.
+
+
+## Microtrust startup-order correction (2026-12-24)
+A read-only check of the running OS4.0.8.0.XBNMIXM Android 17 system confirmed:
+- `teei_daemon` is running and `vendor.soter.teei.init=INIT_OK`.
+- KeyMint AIDL v3 and Gatekeeper AIDL services are registered.
+- `keystore2` is running and userdata is mounted through `/dev/block/dm-62`.
+- The stock OTA `microtrust.rc` starts `teei_daemon` on the `fs` trigger after setting TEE/RPMB device-node permissions. Stock KeyMint uses class `early_hal`; Gatekeeper uses class `hal`.
+
+The former experimental recovery RC incorrectly waited for `init.svc.keystore2=running` before starting the TEE, while KeyMint itself was gated on TEE readiness. This introduced a circular dependency. The experimental `recovery/root/init.recovery.crypto.rc` now:
+1. Sets permissions on the TEE/RPMB nodes and starts `teei_daemon` on `on fs`.
+2. Starts KeyMint and Gatekeeper only after `vendor.soter.teei.init=INIT_OK`.
+3. Uses the stock service classes/users and excludes the stock `post-fs` / `post-fs-data` directory mutations for `/data/vendor` and persistent RPMB paths.
+
+The file is committed to this PR but remains **unimported** by the main recovery init. Static source checks passed. This corrects a known ordering defect only; it does not establish that the init parser accepts the file, that the services run in recovery, or that metadata encryption can be unlocked. No build, flash, KeyMint recovery request, dm-default-key mapping, FBE unlock, or /data mount test has been completed.
+See `RECOVERY_CRYPTO_STARTUP_AUDIT_20261224.md` for the backup hashes and exact validation boundaries.
