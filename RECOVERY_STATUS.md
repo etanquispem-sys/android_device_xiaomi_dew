@@ -53,3 +53,15 @@ Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en
 - `twrp_dew.mk` conditionally inherits a local stock-OTA vendor package. The local extractor stages 56 required files and verifies all SHA-256 entries; proprietary blobs are excluded from the public repository.
 - Static ELF64 AArch64 dependency closure: 36 objects, 0 unresolved `DT_NEEDED`; this does not prove runtime symbol, linker namespace, Binder, VINTF, SELinux or KeyMint compatibility.
 - No native build, recovery boot with the new source, metadata mapping, FBE unlock or `/data` mount has been performed. No image was flashed.
+
+
+## Actualización de integración — 2026-12-24 (rama crypto/dew-pbrp-metadata-20261224)
+
+- La referencia local de miatoll es PBRP 4.0, no OrangeFox. Su ramdisk confirma el uso conjunto de `metadata_encryption=aes-256-xts`, `keydirectory`, fscrypt y Keystore2. Auditoría: `PBRP_MIATOLL_REFERENCE_AUDIT_20261224.md`.
+- `recovery.fstab` ahora declara explícitamente `metadata_encryption=aes-256-xts` para /data. Se mantiene sin `wrappedkey_v0`, que no aparece en la entrada stock de dew examinada.
+- El código TeamWin android-14.1 reconoce el flag metadata_encryption y, con `TW_INCLUDE_CRYPTO := true`, compila la ruta FBE metadata decrypt, fscrypt y Keystore2. Esto no demuestra build ni runtime en dew.
+- Se detectó un bloqueo adicional: la propiedad `vendor.soter.teei.init`, los ejecutables Beanpod y los nodos Microtrust dependen de contextos SELinux específicos. Estos contextos todavía no forman una policy de recovery validada.
+- Por seguridad, `init.recovery.crypto.rc` permanece en el árbol como experimento y se retiró su import desde `init.recovery.mt6768.rc`. No se activan TEE/KeyMint/Gatekeeper hasta integrar y compilar policy/contextos de recovery.
+- Auditor estructural actualizado: ahora exige la declaración AES-XTS de metadata, rechaza wrapped-key no evidenciado y falla si el RC experimental vuelve a importarse prematuramente.
+- Nuevos informes: `DEW_METADATA_ENCRYPTION_INTEGRATION_20261224.md` y `DEW_RECOVERY_SELINUX_BLOCKER_20261224.md`.
+- No se ha compilado una imagen nueva, no se ha arrancado una recovery con estos cambios y no se ha probado la creación de dm-default-key ni el desbloqueo FBE. No se ha flasheado ni escrito ninguna partición persistente.
