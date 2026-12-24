@@ -156,12 +156,13 @@ TW_INCLUDE_FASTBOOTD := true
 # [?] Pendiente: TW_INPUT_BLACKLIST
 # [?] TW_EXCLUDE_DEFAULT_USB_INIT no se activa: init.recovery.mt6768.rc fija musb-hdrc + configfs [V]
 
-# Descifrado: DESACTIVADO en el primer build a proposito.
-# [V] /data = f2fs + FBE v2 aes-256-xts:aes-256-cts + metadata encryption (keydirectory=/metadata/vold/metadata_encryption,
-# algoritmo por defecto aes-256-xts, sin wrappedkey) segun la documentacion AOSP.
-# [V] los HAL beanpod no estan en el recovery stock: hay que traer los binarios del vendor.
-# Flags listos para el segundo build [R]:
-# TW_INCLUDE_CRYPTO := true
-# TW_INCLUDE_CRYPTO_FBE := true
-# TW_INCLUDE_FBE_METADATA_DECRYPT := true
-# TW_PREPARE_DATA_MEDIA_EARLY := true
+# Crypto / metadata encryption [V]
+# Stock fstab confirms F2FS + FBE v2 + dm-default-key metadata encryption.
+# Stock vendor contains KeyMint AIDL v3, Gatekeeper AIDL, Microtrust TEE and their init/VINTF declarations.
+# Recovery must stage compatible vendor services, VINTF, libraries, device nodes and SELinux policy;
+# enabling the TWRP crypto implementation alone is necessary but not sufficient.
+TW_INCLUDE_CRYPTO := true
+# Android.mk in the selected TWRP tree enables TW_INCLUDE_FBE_METADATA_DECRYPT with TW_INCLUDE_CRYPTO.
+# Keep this explicit for forks that consume the device flag directly.
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+# Do not enable early media preparation until /data metadata mapping + FBE credential unlock pass.
