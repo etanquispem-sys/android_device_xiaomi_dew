@@ -40,3 +40,11 @@ Cada cambio funcional debe:
 4. Compilar en una base fijada.
 5. Adjuntar log de build y comparar artefactos.
 6. Validar en recovery sin operaciones destructivas hasta completar pruebas.
+
+
+## Automatización añadida en esta rama
+- `.github/workflows/tree-audit.yml` ejecuta la auditoría estructural en pushes a main, pull requests hacia main y ejecución manual.
+- `tools/audit_device_tree.py` comprueba archivos esenciales, entradas lógicas, opciones de /data, valores sospechosos de BoardConfig, imports init y presencia de módulos touch.
+- Los hallazgos conocidos se notifican como WARNING; solo faltantes de archivos esenciales fallan el job. Esto evita presentar condiciones todavía no resueltas como errores inesperados.
+- Este workflow NO compila TWRP, NO valida dependencias ELF/ABI, NO prueba metadata encryption y NO sustituye pruebas en el dispositivo.
+- La primera ejecución de GitHub Actions queda pendiente de que GitHub procese la actualización del PR.
