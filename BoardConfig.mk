@@ -160,6 +160,11 @@ TW_INCLUDE_FASTBOOTD := true
 # [?] Pendiente: TW_INPUT_BLACKLIST
 # [?] TW_EXCLUDE_DEFAULT_USB_INIT no se activa: init.recovery.mt6768.rc fija musb-hdrc + configfs [V]
 
+# Keep the device recovery.fstab authoritative. TeamWin otherwise reparses the
+# mounted vendor fstab and replaces /data and /metadata with stock entries;
+# dew stock fstab has no explicit metadata_encryption= token.
+TW_SKIP_ADDITIONAL_FSTAB := true
+
 # Crypto / metadata encryption [V]
 # Stock fstab confirms F2FS + FBE v2 + dm-default-key metadata encryption.
 # Stock vendor contains KeyMint AIDL v3, Gatekeeper AIDL, Microtrust TEE and their init/VINTF declarations.

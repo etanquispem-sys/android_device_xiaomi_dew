@@ -52,6 +52,20 @@ La secuencia necesaria es:
 4. Montar el dispositivo mapeado como F2FS.
 5. Gestionar FBE v2 y las credenciales de usuario según el estado de bloqueo.
 
+## Preservaci?n de la entrada /data del recovery
+
+Hay un segundo comportamiento importante de TeamWin que puede anular recovery.fstab: durante Process_Fstab() el recovery monta /vendor, busca el fstab adicional del proveedor y, si lo encuentra, vuelve a analizar solo /data y /metadata. Las entradas previas de esas dos particiones se eliminan y se reemplazan por las del fstab vendor.
+
+En dew esto es problem?tico: el fstab stock del firmware declara FBE v2 y keydirectory, pero no declara expl?citamente metadata_encryption=aes-256-xts. Por tanto, la segunda lectura podr?a descartar el token que necesita el parser TWRP para preparar el cifrado de metadatos, aunque recovery.fstab lo contenga correctamente.
+
+Se fija en BoardConfig.mk:
+
+    TW_SKIP_ADDITIONAL_FSTAB := true
+
+TeamWin android-14.1/Android.mk convierte esa variable en -DTW_SKIP_ADDITIONAL_FSTAB; partitionmanager.cpp omite entonces la segunda lectura/reemplazo del fstab vendor. El montaje de /vendor y la fase Process_Keymaster_Version() permanecen en el flujo; se desactiva la sustituci?n de las entradas, no el acceso inicial a vendor. Esta opci?n es adecuada porque el device tree ya declara las particiones relevantes que necesita el recovery.
+
+El auditor estructural ahora exige esa variable y exactamente una entrada para /data y /metadata. La comprobaci?n valida la configuraci?n fuente; todav?a debe confirmarse en una compilaci?n y un arranque real que el recovery.fstab final es el que procesa TWRP.
+
 ## API y formato
 
 `PRODUCT_SHIPPING_API_LEVEL=35` se conserva porque coincide con `ro.product.first_api_level=35` del dispositivo. No debe reemplazarse por el API actual 37: fs_mgr usa el nivel de envío para seleccionar el formato de opciones de dm-default-key. `PLATFORM_VERSION=17` y `PLATFORM_SECURITY_PATCH=2026-11-01` reflejan el Android actualmente instalado y son entradas distintas.

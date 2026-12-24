@@ -103,6 +103,16 @@ def main() -> int:
         else:
             print(f"PASS crypto build flag: {flag}")
 
+    if "TW_SKIP_ADDITIONAL_FSTAB := true" not in board:
+        errors.append("BoardConfig must keep the device recovery.fstab authoritative; otherwise TeamWin may replace /data and /metadata with the stock vendor fstab")
+    else:
+        print("PASS additional vendor fstab parsing disabled; custom dew /data and /metadata flags remain authoritative")
+
+    for mount in ("/data", "/metadata"):
+        count = sum(1 for entry in entries if entry[0] == mount)
+        if count != 1:
+            errors.append(f"recovery.fstab must contain exactly one {mount} entry, found {count}")
+
     device_mk = read("device.mk")
     shipping = re.search(r"^ *PRODUCT_SHIPPING_API_LEVEL *:?= *([0-9]+)", device_mk, re.M)
     if not shipping:

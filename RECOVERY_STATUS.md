@@ -43,6 +43,15 @@ El PC disponible es Windows 11, 12 GB RAM, alrededor de 85 GiB libres en F:, sin
 6. Validar touch/USB/MTP/backups/restores/vibrator en runtime.
 7. Generar imagen reproducible, comparar payload/hash y probar con rollback documentado.
 
+## Correcci?n de precedencia del fstab ? 2026-12-24
+
+- TeamWin partitionmanager.cpp vuelve a leer el fstab de vendor durante el procesamiento normal y reemplaza espec?ficamente las entradas /data y /metadata que ya hab?a le?do del fstab del recovery.
+- El fstab stock de dew no declara metadata_encryption=, as? que esa segunda lectura pod?a eliminar el ajuste metadata_encryption=aes-256-xts a?adido para recovery.
+- BoardConfig.mk ahora define TW_SKIP_ADDITIONAL_FSTAB := true, una opci?n soportada por TeamWin/android_bootable_recovery android-14.1/Android.mk. Esto conserva las entradas personalizadas del device tree y evita el reemplazo por el fstab stock. La fase de montaje inicial de /vendor y lectura de propiedades de Keymaster sigue estando en el flujo TeamWin.
+- tools/audit_device_tree.py comprueba que la opci?n est? activada y que existan exactamente una entrada /data y /metadata.
+- Resultado esperado: preservar metadata_encryption=aes-256-xts cuando TeamWin procese su fstab. No equivale a crear dm-default-key, iniciar KeyMint o descifrar FBE.
+- Estado de validaci?n: pendiente de build/arranque runtime. No se modifica el dispositivo ni se activa la cadena TEE/KeyMint.
+
 ## Acciones de dispositivo
 Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en directorios temporales de ramdisk. No se flasheó, borró, formateó, reparticionó ni modificó ninguna partición persistente.
 
