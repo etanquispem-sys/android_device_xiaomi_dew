@@ -37,8 +37,8 @@ File: `recovery/root/init.recovery.crypto.rc`
 - Kept the stock `post-fs` and `post-fs-data` directory creation/chown
   actions out of recovery. No `/data/vendor/*`, `/persist/rpmb`, or
   `/vendor/persist/rpmb` mutations are added.
-- The file remains experimental and is NOT imported by
-  `init.recovery.mt6768.rc`.
+- The file remains experimental but is now imported by `init.recovery.mt6768.rc`
+  on the PR branch. It has not been parsed or executed by an actual recovery init.
 
 ## Backup and integrity
 - Original backed up before editing:
@@ -53,7 +53,7 @@ Passed:
 - KeyMint/Gatekeeper start on TEE-ready property.
 - No active keystore2 startup dependency remains.
 - No active persistent-data or RPMB-directory mutation was introduced.
-- Main recovery init does not import this experimental file.
+- Main recovery init imports the file in the PR branch; the structural CI audit checks that the imported file exists.
 
 ## Not yet validated
 - Android init parser acceptance in the target recovery ramdisk.
@@ -64,9 +64,11 @@ Passed:
 - FBE v2 credential unlock or a successful `/data` mount.
 - No native recovery build, image generation or flash was performed.
 
+## Source integration update (2026-12-24)
+- The PR branch now imports this RC from `init.recovery.mt6768.rc`.
+- The `on fs` trigger also sets executable mode 0755 for the three staged service binaries before starting the TEE.
+- `twrp_dew.mk` conditionally inherits `vendor/xiaomi/dew/dew-vendor.mk`; the proprietary package is staged locally and is not committed to the public repository.
+- The public repository now includes a reproducible PowerShell extractor and a binary audit report.
+
 ## Decision
-Keep this RC unimported. The corrected ordering removes a known deadlock in
-the experimental wiring, but it is not evidence that recovery decryption now
-works. Integration remains blocked on a reproducible TWRP build containing
-the matching Keystore2/Vold/fscrypt/KeyMint support and complete runtime
-policy. Do not flash based on this source-only change.
+The corrected ordering removes a known dependency cycle, and the vendor package has been staged and hash-checked. This is still not evidence that the init parser accepts the final ramdisk, that the services start in recovery, or that `/data` decrypts. Do not flash until a native crypto-enabled TWRP build passes runtime validation.
