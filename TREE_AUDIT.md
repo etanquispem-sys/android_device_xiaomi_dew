@@ -32,3 +32,14 @@ No hay build nativo de TWRP en esta máquina. La auditoría CI no compila recove
 - El workflow de GitHub Actions se ha disparado para la actualización y está en cola; todavía no hay resultado final de CI para estos dos commits.
 - No se ha ejecutado compilación nativa. El host conectado sigue siendo Windows 11 con 12 GiB de RAM y 85.1 GiB libres en F:, sin distribución WSL instalada ni herramientas `repo/make/ninja/clang` disponibles.
 - No se ha generado ni flasheado una nueva imagen; no se han modificado particiones persistentes ni datos de usuario.
+
+## Auditoría de dependencias ELF de crypto — 2026-12-24
+- Se inspeccionó de forma estática el firmware OTA extraído OS4.0.8.0.XBNMIXM en el host Windows conectado.
+- Puntos de entrada: `vendor_fs/bin/teei_daemon`, `vendor_fs/bin/hw/android.hardware.security.keymint@3.0-service.beanpod` y `vendor_fs/bin/hw/android.hardware.gatekeeper-service.beanpod`.
+- Se recorrieron las etiquetas ELF64 `DT_NEEDED` de forma transitiva y se resolvieron contra las bibliotecas de `vendor_fs`, `system_partition_audit/system_fs` y `system_partition_audit/system_ext_fs`.
+- Resultado: 36 objetos ELF64 en el cierre estático y 0 dependencias `DT_NEEDED` sin resolver dentro del firmware extraído.
+- El cierre incluye, entre otros, los servicios TEE/KeyMint/Gatekeeper; las bibliotecas KeyMint AIDL v3, RKP, secure clock y shared secret; `libkeymint.so`, `libkeymaster_portable.so`, `libTEECommon.so`, `libteei_daemon_vfs.so`, `libbinder.so`, `libbinder_ndk.so`, `libapexsupport.so`, `libvndksupport.so`, `libbase.so`, `libcutils.so`, `libutils.so`, `libcrypto.so` y las bibliotecas del runtime Android.
+- Este resultado demuestra que las dependencias ELF declaradas existen en el firmware fuente; **no** demuestra que el linker de recovery pueda cargarlas, que sus símbolos/ABI sean compatibles, que Binder registre los servicios, ni que VINTF/SELinux permitan su uso.
+- Revisión del árbol local: `recovery/root/init.recovery.crypto.rc` contiene declaraciones para los tres servicios, pero `init.recovery.mt6768.rc` indica expresamente que el bloque crypto no se importa. No se encontró una integración completa de blobs/dependencias en el producto de recovery. No se cambió el init para evitar habilitar servicios cuyos binarios o dependencias no están disponibles en el ramdisk.
+- Próxima etapa verificable: construir un producto de recovery nativo con una base TWRP fijada, montar `/vendor` lógico en recovery, definir correctamente el linker namespace y las dependencias de Android 17, importar el RC solo cuando el conjunto esté integrado y comprobar el registro Binder de KeyMint/Gatekeeper/TEE. Después se prueba la creación del mapping `dm-default-key`, F2FS y finalmente FBE.
+- Ningún material de clave fue leído ni copiado. No se modificó el teléfono, no se generó ni flasheó una imagen y no se tocaron datos de usuario.
