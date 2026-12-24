@@ -1,0 +1,49 @@
+# /data decryption — evidence and integration work
+Date: 2026-12-24
+Device: Redmi 15C 4G (dew), model 25078RA3EL
+Firmware: Android 17 / API 37, product first API 35
+Active recovery tested: TWRP 3.7.1_12-0, SDK 32, slot _b
+
+## Confirmed on the running Android system
+- `ro.crypto.state=encrypted`
+- `ro.crypto.type=file`
+- `ro.crypto.metadata.enabled=true`
+- `ro.product.first_api_level=35`
+- `/metadata` is F2FS and mounted from `/dev/block/mmcblk0p12`.
+- `/data` is F2FS and mounted from `/dev/block/dm-62`.
+- The stock vendor fstab declares:
+  - `fileencryption=aes-256-xts:aes-256-cts:v2`
+  - `keydirectory=/metadata/vold/metadata_encryption`
+  - `inlinecrypt`
+  - metadata encryption defaults to AES-256-XTS; no wrapped-key option appears in the userdata line.
+- KeyMint AIDL v3, Gatekeeper AIDL, `teei_daemon`, `keystore2`, and `vold` are running in Android.
+- Stock vendor provides init service files and VINTF manifests for KeyMint and Gatekeeper.
+
+## Recovery failure reproduced
+- TWRP v8 starts and ADB works.
+- The recovery attempts to mount raw `/dev/block/mmcblk0p59` as F2FS.
+- F2FS returns `Invalid argument`; recovery has no `/dev/block/mapper/userdata*` mapping.
+- Manual read-only mounts of the eight logical EROFS partitions and of /metadata succeed.
+- Manual read-only /vendor mount exposes the stock KeyMint, Gatekeeper, TEE and vibrator files.
+- Therefore the immediate /data failure is before F2FS: recovery has not created the metadata-encryption dm-default-key mapping. FBE credential decryption is a separate later step.
+
+## Device-tree build changes
+- `BoardConfig.mk` now enables `TW_INCLUDE_CRYPTO := true`. In the selected TWRP build system this enables FBE and metadata-decryption code, including `TW_INCLUDE_FBE_METADATA_DECRYPT`.
+- `device.mk` now sets `PRODUCT_SHIPPING_API_LEVEL := 35`, matching the stock `ro.product.first_api_level`.
+- The recovery fstab contains the verified `keydirectory`, FBE v2 and inlinecrypt declarations.
+- CI validates the crypto build switch, shipping API level, logical partitions and /data encryption flags.
+
+## Still required before a working /data mount
+1. Pin and build a compatible TWRP source base. The currently installed v8 image is a repack of an older recovery and is not rebuilt from these source changes.
+2. Confirm that the pinned TWRP source actually includes metadata decryption implementation and the correct dm-default-key options-format handling for shipping API 35.
+3. Integrate the device's KeyMint AIDL v3, Gatekeeper, Microtrust TEE, VINTF, required libraries, init service definitions, device nodes and SELinux policy into recovery. The fact that these services run in Android does not prove they can run in recovery.
+4. Ensure /metadata and /vendor mount before the recovery crypto flow; ensure KeyMint is ready before metadata mapping.
+5. Build and test the metadata dm-default-key mapping without modifying the underlying userdata filesystem.
+6. Only after that succeeds, test FBE v2 credential unlock separately.
+7. Verify MTP, storage size, backup/restore, touch and reboot paths.
+
+## Integrity and data-preservation policy
+- No key blobs, encrypted key material, or dm table keys were read, copied, printed, or changed.
+- No format, wipe, filesystem repair, repartition, erase, or persistent partition write was performed.
+- The phone was returned to Android and booted successfully; /data remained mounted on dm-62.
+- No new recovery image has been built or flashed.
