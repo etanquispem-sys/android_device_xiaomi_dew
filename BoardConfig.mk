@@ -43,10 +43,14 @@ TARGET_BOOTLOADER_BOARD_NAME := dew
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_KERNEL := true
 # [R]
-PLATFORM_VERSION := 99.87.36
+# KeyMint anti-rollback inputs MUST match the installed Android system.
+# Live device evidence: ro.build.version.release=17; ro.build.version.security_patch=2026-11-01.
+# ro.vendor.build.version.release=15 and ro.vendor.build.version.security_patch is empty.
+# Do not use placeholder/future patch levels: they can make existing KeyMint blobs unusable.
+PLATFORM_VERSION := 17
 PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
-PLATFORM_SECURITY_PATCH := 2127-12-31
-VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+PLATFORM_SECURITY_PATCH := 2026-11-01
+# VENDOR_SECURITY_PATCH intentionally unset: the installed firmware reports this property empty.
 
 # Header vendor_boot v4 [V]. Direcciones absolutas: kernel 0x40080000, ramdisk 0x47c80000, tags y dtb 0x4bc80000.
 # La division base 0x40078000 + offsets reproduce esas direcciones y coincide con el arbol MT6769H de referencia [R]:
