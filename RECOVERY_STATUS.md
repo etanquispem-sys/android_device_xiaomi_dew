@@ -1,43 +1,55 @@
-# dew Recovery — estado del árbol de trabajo
+# dew Recovery — estado técnico y pruebas
 Fecha: 2026-12-24
-Repositorio: android_device_xiaomi_dew
-Firmware observado: OS4.0.8.0.XBNMIXM / Android 17 (API 37)
-Dispositivo: Redmi 15C 4G / dew / MT6768
+Repositorio: etanquispem-sys/android_device_xiaomi_dew
+Dispositivo probado: Redmi 15C 4G / dew / 25078RA3EL
+Firmware: OS4.0.8.0.XBNMIXM / Android 17 / API 37
+Recovery probado: TWRP 3.7.1_12-0, SDK 32, slot _b
+Imagen activa: vendor_boot_b, SHA-256 local verificado: 2CC67EA28026DE2252F66F2DAA36461286F591ACF0C417B90FE0C49693A6D4B3
 
-## Estado real
-- Prototipo experimental; no declarar estable.
-- La imagen de prueba v8 está instalada en vendor_boot_b. SHA-256 verificado localmente: 2CC67EA28026DE2252F66F2DAA36461286F591ACF0C417B90FE0C49693A6D4B3.
-- v8 es un repack y fue generada con las entradas de particiones lógicas deshabilitadas. No representa el estado actual del recovery.fstab local.
-- /data no monta ni descifra en recovery. Android activo usa F2FS sobre dm-62; TWRP debe crear primero el mapeo de metadata encryption antes de montar F2FS y resolver después FBE v2.
-- Firmware stock: F2FS + inlinecrypt + fileencryption=aes-256-xts:aes-256-cts:v2 + keydirectory=/metadata/vold/metadata_encryption. No se observó wrappedkey ni wrappedkey_v0 en la entrada stock examinada.
+## Resultado de pruebas en dispositivo
+1. ADB en recovery: PASS. El dispositivo enumeró como `recovery`.
+2. Slot activo: PASS, `_b`.
+3. Particiones dinámicas: PASS en prueba manual de solo lectura. Los ocho dispositivos mapper `system_b`, `system_ext_b`, `vendor_b`, `product_b`, `mi_ext_b`, `vendor_dlkm_b`, `odm_dlkm_b` y `system_dlkm_b` se montaron con EROFS en directorios temporales `/tmp/lp_*`.
+4. Vendor: PASS en montaje manual EROFS de solo lectura. Se encontraron los ejecutables stock `teei_daemon`, KeyMint beanpod v3, Gatekeeper beanpod y vibrator MediaTek en la partición vendor.
+5. Metadata: PASS en montaje manual F2FS de solo lectura; existe `/metadata/vold/metadata_encryption`.
+6. /data: FAIL. TWRP intentó montar directamente `/dev/block/mmcblk0p59` como F2FS y devolvió `Invalid argument`. No existe mapping `/dev/block/mapper/userdata*` en recovery.
+7. Keymaster en el arranque de TWRP: no inicializado. El log informa versión vacía y ausencia del manifest vendor porque /vendor no estaba montado.
+8. MTP, touch, backups/restores y vibrator: todavía no certificados.
 
-## Conciliación de configuración local
-- README describe v8 y diferencia explícitamente la imagen instalada del árbol fuente.
-- Los RC de crypto/vibración son experimentales y no se importan automáticamente desde init hasta integrar sus ejecutables, dependencias y contexto de ejecución.
-- TW_INCLUDE_CRYPTO es una opción de compilación, no integración automática de HAL ni prueba de descifrado. Su comportamiento debe verificarse en la base TWRP exacta.
-- recovery.fstab local declara ocho particiones lógicas; la sintaxis/resolución y el montaje real aún requieren validación con el framework y build elegidos.
-- La fstab de /data conserva keydirectory e inlinecrypt, pero no crea por sí misma el mapping dm-default-key.
+## Corrección técnica importante
+Los binarios KeyMint/Gatekeeper/TEE/vibrator NO faltan en el firmware vendor. Están presentes en la partición lógica vendor, pero el ramdisk de v8 no tiene entradas lógicas activas y /vendor no se monta automáticamente. La auditoría previa que los calificaba como ausentes del dispositivo era demasiado amplia: lo correcto es decir que no están integrados en el ramdisk de recovery y que su cadena de dependencias/arranque no está validada.
 
-## Bloqueos
-1. No integrar binarios KeyMint/Gatekeeper/TEE/vibrator de forma aislada. Requieren dependencias ELF, ABI, Binder, VINTF, init, permisos de nodos y SELinux coherentes.
-2. Validar nombres y flags de particiones lógicas con la rama TWRP concreta; en particular vendor, vendor_dlkm y mi_ext.
-3. Integrar la creación del mapping dm-default-key antes de montar F2FS y probar FBE v2 después.
-4. Validar MTP/ConfigFS, touch y módulos Novatek en una compilación nativa.
-5. Se necesita un host Linux de compilación y una base TWRP versionada. La imagen v8 no fue producida por un build reproducible de este árbol.
-6. No se ha demostrado compatibilidad completa entre una rama TWRP disponible y el vendor Android 17 / API 37.
+## Cambios fuente propuestos en esta rama
+- `recovery.fstab` ahora declara las ocho particiones lógicas como EROFS con `logical;slotselect`.
+- `/data` declara `fileencryption`, `keydirectory=/metadata/vold/metadata_encryption` e `inlinecrypt`.
+- El auditor de CI valida estas invariantes del fstab y falla si falta una.
+- La prueba manual read-only confirma los nombres de mapper y el tipo de filesystem. No demuestra que el parser de TWRP monte automáticamente las particiones; eso requiere build nativo.
 
-## Próxima secuencia
-- Fijar manifest/branch TWRP y demostrar una compilación limpia sin parches dew.
-- Validar macros BoardConfig, producto y vendor_boot v4.
-- Validar particiones lógicas de forma escalonada, inicialmente solo lectura.
-- Integrar vendor HAL completo con dependencias y contexto de ejecución.
-- Crear y comprobar dm-default-key mapping; después validar FBE v2.
-- Probar USB/ADB/sideload, MTP, touch, display, vibración, backups/restores y reinicios por separado.
-- Generar una imagen solo desde un build reproducible, conservar v8 y comparar payloads.
-- No flashear, borrar, formatear ni reparticionar sin autorización específica y plan de rollback.
+## Cifrado y /data
+El firmware usa metadata encryption más FBE v2. La ruta correcta necesita crear el mapping dm-default-key antes del mount F2FS; después debe autenticar y resolver FBE. La presencia del directorio de claves y los HAL en vendor no crea ese mapping automáticamente. No se ha logrado descifrar /data.
 
-## Seguridad y alcance
-- No se ha hecho una compilación nativa ni se afirma que el recovery esté reparado.
-- No se ha generado una imagen nueva ni escrito al dispositivo.
-- No se han realizado flash, reboot, wipe, format, erase ni repartition.
-- Este documento registra estado y bloqueos; no sustituye pruebas de hardware.
+## Compatibilidad
+El recovery activo informa SDK 32 (Android 12 base), mientras el vendor del dispositivo es Android 17/API 37. Esta diferencia debe resolverse fijando una base TWRP compatible y verificando interfaces/ABI; no se puede declarar compatibilidad por el simple hecho de que el recovery arranque.
+
+## Bloqueo de compilación
+El PC disponible es Windows 11, 12 GB RAM, alrededor de 85 GiB libres en F:, sin distro WSL instalada/usable ni repo/make/ninja/clang/fastboot en PATH. No se ha podido realizar una compilación nativa reproducible. El workflow GitHub Actions es de auditoría estructural, no un builder AOSP/TWRP.
+
+## Próximas integraciones
+1. Fijar base TWRP compatible con Android 17/API 37 y reproducir build limpio.
+2. Integrar el fstab actualizado y validar el montaje automático de logical partitions.
+3. Montar /vendor y /metadata en el orden correcto en recovery.
+4. Integrar ejecutables KeyMint/Gatekeeper/TEE y vibrator desde vendor con dependencias ELF, linker namespaces, Binder, VINTF, nodos y SELinux verificados.
+5. Implementar metadata dm-default-key mapping y después FBE v2.
+6. Validar touch/USB/MTP/backups/restores/vibrator en runtime.
+7. Generar imagen reproducible, comparar payload/hash y probar con rollback documentado.
+
+## Acciones de dispositivo
+Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en directorios temporales de ramdisk. No se flasheó, borró, formateó, reparticionó ni modificó ninguna partición persistente.
+
+
+## Source integration update — 2026-12-24
+- The existing v8 recovery binary lacks the metadata-encryption routine and Keystore2 runtime files; it cannot create `dm-default-key` by fstab edits alone. Detailed binary inspection: `TWRP_V8_CRYPTO_BINARY_AUDIT_20261224.md`.
+- The PR branch now imports `init.recovery.crypto.rc`, which starts TEE on `on fs` and KeyMint/Gatekeeper only after `vendor.soter.teei.init=INIT_OK`; it sets executable mode on the three service binaries before start.
+- `twrp_dew.mk` conditionally inherits a local stock-OTA vendor package. The local extractor stages 56 required files and verifies all SHA-256 entries; proprietary blobs are excluded from the public repository.
+- Static ELF64 AArch64 dependency closure: 36 objects, 0 unresolved `DT_NEEDED`; this does not prove runtime symbol, linker namespace, Binder, VINTF, SELinux or KeyMint compatibility.
+- No native build, recovery boot with the new source, metadata mapping, FBE unlock or `/data` mount has been performed. No image was flashed.

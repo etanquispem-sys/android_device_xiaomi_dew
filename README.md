@@ -4,7 +4,7 @@ HOLAAAA, Eemmhh puesss.. aca les dejo todo el quilombo que hice para crear un Re
 Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
 Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS) <3 .
 
-> **Estado: prototipo experimental; no es una recovery estable.** La imagen activa de pruebas es `vendor_boot_twrp_v8_no_logical.img`, instalada en `vendor_boot_b` y verificada por SHA-256 el 2026-12-24. TWRP arranca, pero el montaje/descifrado de `/data` sigue sin funcionar. La imagen v8 fue repackeada y no contiene las ocho entradas de particiones logicas que ahora existen en el `recovery.fstab` del arbol local. La configuracion de crypto, HAL de vibracion, MTP y montaje logico sigue pendiente de compilacion nativa y pruebas. No usar para wipes, formateos, flasheos ni restauraciones hasta validar cada ruta. Ver [RECOVERY_STATUS.md](RECOVERY_STATUS.md) para el estado tecnico y los bloqueos conocidos.
+> **Estado: prototipo experimental; no es una recovery estable.** La imagen activa de pruebas es `vendor_boot_twrp_v8_no_logical.img`, instalada en `vendor_boot_b` y verificada localmente por SHA-256 el 2026-12-24. TWRP arranca, pero el montaje/descifrado de `/data` sigue sin funcionar. La imagen v8 fue repackeada y no se produjo mediante una compilación nativa reproducible de este árbol. Las entradas de particiones lógicas en `recovery.fstab` siguen comentadas; por tanto, no están habilitadas. La configuración de crypto, HAL de vibración, MTP y montaje lógico sigue pendiente de compilación y pruebas. No usar para wipes, formateos, flasheos ni restauraciones hasta validar cada ruta. Ver [RECOVERY_STATUS.md](RECOVERY_STATUS.md) y [TREE_AUDIT.md](TREE_AUDIT.md).
 
 ## Especificaciones del dispositivo
 
@@ -14,17 +14,18 @@ Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se 
 |---|---|
 | Dispositivo | Xiaomi Redmi 15C 4G |
 | Codename | `dew` |
-| SoC | MediaTek, plataforma `mt6768` (placa `dew`) |
+| SoC | MediaTek, plataforma `mt6768` (placa `dew`; verificar contra los dumps oficiales antes de generalizar) |
 | Particiones | A/B con Virtual A/B (compresión). `super` de 9663676416 B, sin slot. No tiene partición `recovery`: el recovery va dentro de `vendor_boot` (header v4, 64 MiB) |
 | Arquitectura | arm64-v8a, userspace `zygote64_32` (64 + 32 bits) |
-| Android de fabrica | Android 17 (API 37), build OS4.0.8.0.XBNMIXM observado el 2026-12-23 |
+| Android de fábrica | Android 17 (API 37), build OS4.0.8.0.XBNMIXM observado el 2026-12-23 |
 
 ## Qué contiene el repositorio
 
-- `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa, producto y particiones (configuracion en validacion).
-- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery; las particiones logicas estan declaradas pero aun no validadas en una compilacion nativa.
-- `recovery/root/init.recovery.crypto.rc` y `init.recovery.vibrator.rc`: configuraciones experimentales conservadas como referencia; no se importan hasta integrar sus binarios y dependencias propietarios de forma reproducible.
-- [`RECOVERY_STATUS.md`](RECOVERY_STATUS.md): estado, evidencia, limitaciones y siguientes pasos.
+- `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa y productos; aún no validada por una compilación limpia.
+- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery. Las ocho entradas de particiones lógicas están activas en el código fuente (`logical;slotselect`). Su montaje manual de solo lectura está documentado; el montaje automático mediante el parser de TWRP aún requiere una compilación nativa.
+- `recovery/root/lib/modules/dew/`: módulos de touch Novatek copiados del firmware observado; su carga y compatibilidad deben probarse en recovery.
+- [`RECOVERY_STATUS.md`](RECOVERY_STATUS.md): estado funcional y bloqueos.
+- [`TREE_AUDIT.md`](TREE_AUDIT.md): inconsistencias detectadas en la revisión estática.
 - `prebuilt/dtb`: DTB extraído del `vendor_boot.img` stock (obligatorio para `vendor_boot` v4).
 
 ## Qué falta (para ROM)
@@ -34,16 +35,16 @@ Ver la lista de pendientes más abajo. Resumen: `lineage_dew.mk` (o equivalente;
 ## Cómo construir (recovery)
 
 ```bash
-# 1. Sincronizar el árbol de la rama de OrangeFox/TWRP elegida (indicar rama usada)
-# 2. Clonar este repositorio en:
+# 1. Sincronizar una base TWRP/OrangeFox versionada y compatible.
+# 2. Clonar este repositorio en device/xiaomi/dew:
 git clone https://github.com/etanquispem-sys/android_device_xiaomi_dew device/xiaomi/dew
-# 3. Compilar
+# 3. Compilar desde el entorno de build elegido:
 source build/envsetup.sh
-lunch twrp_dew-eng   # o el nombre correspondiente al árbol usado
-mka vendorbootimage   # el dew no tiene partición recovery: va dentro de vendor_boot
+lunch twrp_dew-eng
+mka vendorbootimage
 ```
 
-> Para compilar en GitHub Actions (workflow TWRP Recovery Builder 2024): `DEVICE_TREE` = este repositorio, `DEVICE_TREE_BRANCH` = `main`, `DEVICE_PATH` = `device/xiaomi/dew`, `DEVICE_NAME` = `dew` y `BUILD_TARGET` = `vendorboot`. El `prebuilt/dtb` sale del `vendor_boot.img` stock. Este bloque no se ha verificado con una compilación completa.
+> Estos comandos describen el flujo previsto, no una compilación validada. El target exacto, las dependencias y la compatibilidad con Android 17/API 37 deben confirmarse con el manifest y la rama fijados. La documentación oficial de TWRP describe su línea Android 12.1+, pero eso por sí solo no certifica compatibilidad con vendor Android 17/API 37: https://twrp.me/faq/howtocompiletwrp.html
 
 ## Recursos necesarios
 
@@ -54,11 +55,12 @@ mka vendorbootimage   # el dew no tiene partición recovery: va dentro de vendor
 ## Pendientes
 
 ### Recovery
-- [ ] Verificar que compila de forma limpia
-- [ ] Confirmar esquema de particiones (A/B, dinámicas) y `fstab`
-- [ ] Revisar soporte de cifrado/decriptado de `/data`
-- [ ] Probar arranque, touch, pantalla, ADB, MTP, flasheo de zips
-- [ ] Documentar errores conocidos
+- [ ] Verificar que compila de forma limpia desde un manifest fijado
+- [ ] Confirmar esquema A/B, Virtual A/B, particiones dinámicas y sintaxis de `recovery.fstab`
+- [ ] Implementar metadata encryption y descifrado FBE de `/data` de forma compatible con los HAL vendor
+- [ ] Probar arranque, touch, pantalla, ADB, MTP, sideload y reinicios
+- [ ] Probar backups/restores y particiones críticas con una matriz de pruebas documentada
+- [ ] Documentar errores conocidos y hashes de cada imagen candidata
 
 ### ROM ( Si me ayudas con esto. Estupendo! ;D) (Solo.. hablame wey)
 - [ ] Generar tree base a partir del dump del firmware stock

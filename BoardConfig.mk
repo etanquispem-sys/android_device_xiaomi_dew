@@ -43,10 +43,14 @@ TARGET_BOOTLOADER_BOARD_NAME := dew
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_KERNEL := true
 # [R]
-PLATFORM_VERSION := 99.87.36
+# KeyMint anti-rollback inputs MUST match the installed Android system.
+# Live device evidence: ro.build.version.release=17; ro.build.version.security_patch=2026-11-01.
+# ro.vendor.build.version.release=15 and ro.vendor.build.version.security_patch is empty.
+# Do not use placeholder/future patch levels: they can make existing KeyMint blobs unusable.
+PLATFORM_VERSION := 17
 PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
-PLATFORM_SECURITY_PATCH := 2127-12-31
-VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+PLATFORM_SECURITY_PATCH := 2026-11-01
+# VENDOR_SECURITY_PATCH intentionally unset: the installed firmware reports this property empty.
 
 # Header vendor_boot v4 [V]. Direcciones absolutas: kernel 0x40080000, ramdisk 0x47c80000, tags y dtb 0x4bc80000.
 # La division base 0x40078000 + offsets reproduce esas direcciones y coincide con el arbol MT6769H de referencia [R]:
@@ -156,12 +160,12 @@ TW_INCLUDE_FASTBOOTD := true
 # [?] Pendiente: TW_INPUT_BLACKLIST
 # [?] TW_EXCLUDE_DEFAULT_USB_INIT no se activa: init.recovery.mt6768.rc fija musb-hdrc + configfs [V]
 
-# Descifrado: DESACTIVADO en el primer build a proposito.
-# [V] /data = f2fs + FBE v2 aes-256-xts:aes-256-cts + metadata encryption (keydirectory=/metadata/vold/metadata_encryption,
-# algoritmo por defecto aes-256-xts, sin wrappedkey) segun la documentacion AOSP.
-# [V] los HAL beanpod no estan en el recovery stock: hay que traer los binarios del vendor.
-# Flags listos para el segundo build [R]:
-# TW_INCLUDE_CRYPTO := true
-# TW_INCLUDE_CRYPTO_FBE := true
-# TW_INCLUDE_FBE_METADATA_DECRYPT := true
-# TW_PREPARE_DATA_MEDIA_EARLY := true
+# Crypto / metadata encryption [V]
+# Stock fstab confirms F2FS + FBE v2 + dm-default-key metadata encryption.
+# Stock vendor contains KeyMint AIDL v3, Gatekeeper AIDL, Microtrust TEE and their init/VINTF declarations.
+# Recovery must stage compatible vendor services, VINTF, libraries, device nodes and SELinux policy;
+# enabling the TWRP crypto implementation alone is necessary but not sufficient.
+TW_INCLUDE_CRYPTO := true
+# Android.mk in the selected TWRP tree enables TW_INCLUDE_FBE_METADATA_DECRYPT with TW_INCLUDE_CRYPTO.
+# Keep this explicit for forks that consume the device flag directly.
+# Do not enable early media preparation until /data metadata mapping + FBE credential unlock pass.
