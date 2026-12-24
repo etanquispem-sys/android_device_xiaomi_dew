@@ -4,8 +4,7 @@ HOLAAAA, Eemmhh puesss.. aca les dejo todo el quilombo que hice para crear un Re
 Device tree para el **Xiaomi Redmi 15C 4G (`dew`)**.
 Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se busca que sirva de punto de partida para construir también **ROMs custom** (por ejemplo, basadas en LineageOS) <3 .
 
-> ⚠️ **Estado: sin probar en el dispositivo.** Yo puess.. he bloqueado mi bootloader por cuestiones de seguridad y privacidad.. 💔. Y .. Se necesita a alguien con el equipo desbloqueado para validar y mantener el proyecto. Todo lo marcado como "sin probar" puede contener errores. Asi que... Ponte lentes que todavia sigue crudo 🙏😭 (OJO, QUE AVANZO BASTANTE, ASI QUE. NO ES QUE PRACTICAMENTE ESTA UN DESMADRE, POR LO MENOS LOS ARCHIVOS ESCENCIALES YA SON CORRECTOS, O ESO DEDUZCO.. 💔)
-> 
+> **Estado: prototipo experimental; no es una recovery estable.** La imagen activa de pruebas es `vendor_boot_twrp_v8_no_logical.img`, instalada en `vendor_boot_b` y verificada por SHA-256 el 2026-12-24. TWRP arranca, pero el montaje/descifrado de `/data` sigue sin funcionar. La imagen v8 fue repackeada y no contiene las ocho entradas de particiones logicas que ahora existen en el `recovery.fstab` del arbol local. La configuracion de crypto, HAL de vibracion, MTP y montaje logico sigue pendiente de compilacion nativa y pruebas. No usar para wipes, formateos, flasheos ni restauraciones hasta validar cada ruta. Ver [RECOVERY_STATUS.md](RECOVERY_STATUS.md) para el estado tecnico y los bloqueos conocidos.
 
 ## Especificaciones del dispositivo
 
@@ -18,12 +17,14 @@ Actualmente contiene la base para un **recovery custom (OrangeFox / TWRP)**. Se 
 | SoC | MediaTek, plataforma `mt6768` (placa `dew`) |
 | Particiones | A/B con Virtual A/B (compresión). `super` de 9663676416 B, sin slot. No tiene partición `recovery`: el recovery va dentro de `vendor_boot` (header v4, 64 MiB) |
 | Arquitectura | arm64-v8a, userspace `zygote64_32` (64 + 32 bits) |
-| Android de fábrica | Verificar versión del firmware stock |
+| Android de fabrica | Android 17 (API 37), build OS4.0.8.0.XBNMIXM observado el 2026-12-23 |
 
 ## Qué contiene el repositorio
 
-- `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa, producto y particiones (**sin probar**).
-- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery.
+- `BoardConfig.mk`, `device.mk`, `AndroidProducts.mk`, `twrp_dew.mk`, `fox_dew.mk`: configuración de placa, producto y particiones (configuracion en validacion).
+- `recovery.fstab` y `recovery/root/init.recovery.mt6768.rc`: montajes e init del recovery; las particiones logicas estan declaradas pero aun no validadas en una compilacion nativa.
+- `recovery/root/init.recovery.crypto.rc` y `init.recovery.vibrator.rc`: configuraciones experimentales conservadas como referencia; no se importan hasta integrar sus binarios y dependencias propietarios de forma reproducible.
+- [`RECOVERY_STATUS.md`](RECOVERY_STATUS.md): estado, evidencia, limitaciones y siguientes pasos.
 - `prebuilt/dtb`: DTB extraído del `vendor_boot.img` stock (obligatorio para `vendor_boot` v4).
 
 ## Qué falta (para ROM)
@@ -67,8 +68,8 @@ mka vendorbootimage   # el dew no tiene partición recovery: va dentro de vendor
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
 - [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
 
-
 ## Cómo contribuir
+
 y.. para los que carecen de conocimiento razonal.. (No no, es broma) 💔🤞
 
 1. Haz un fork del repositorio.
@@ -82,4 +83,4 @@ Si estás interesado en **tomar el mantenimiento** del proyecto, abre un *issue*
 - Autor original del tree: **etanquispem-sys**.
 - Documentación y asistencia técnica: **Sohoris**
 - Basado en las plantillas y la documentación de OrangeFox, TWRP y LineageOS.
-- Licencia: **Apache License 2.0** 
+- Licencia: **Apache License 2.0**
