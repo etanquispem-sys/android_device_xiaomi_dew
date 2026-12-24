@@ -164,5 +164,4 @@ TW_INCLUDE_FASTBOOTD := true
 TW_INCLUDE_CRYPTO := true
 # Android.mk in the selected TWRP tree enables TW_INCLUDE_FBE_METADATA_DECRYPT with TW_INCLUDE_CRYPTO.
 # Keep this explicit for forks that consume the device flag directly.
-TW_INCLUDE_FBE_METADATA_DECRYPT := true
 # Do not enable early media preparation until /data metadata mapping + FBE credential unlock pass.
