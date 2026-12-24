@@ -1,6 +1,8 @@
 # Basado en init.recovery.mt6768.rc del recovery stock
-# Crypto HAL init: the vendor package is staged locally, never committed as blobs.
-import /init.recovery.crypto.rc
+# Crypto HAL init: se conserva como experimento, pero NO se importa aun.
+# Bloqueo conocido: falta integrar/compilar los property, file y service contexts
+# de Microtrust/KeyMint con una politica SELinux especifica para recovery.
+# No activar hasta validar init, labels, Binder/VINTF y permisos de nodos.
 # Se omite la linea exec de /system/bin/mtk_plpath_utils: ese binario no esta en este ramdisk
 on init
     setprop sys.usb.configfs 1
