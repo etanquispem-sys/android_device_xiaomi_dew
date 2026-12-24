@@ -99,7 +99,7 @@ def main() -> int:
             print(f"PASS crypto build flag: {flag}")
 
     device_mk = read("device.mk")
-    shipping = re.search(r"^\\s*PRODUCT_SHIPPING_API_LEVEL\\s*:?=\\s*(\\d+)", device_mk, re.M)
+    shipping = re.search(r"^ *PRODUCT_SHIPPING_API_LEVEL *:?= *([0-9]+)", device_mk, re.M)
     if not shipping:
         errors.append("device.mk: PRODUCT_SHIPPING_API_LEVEL missing")
     elif int(shipping.group(1)) != 35:
