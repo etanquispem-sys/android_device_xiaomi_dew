@@ -45,3 +45,11 @@ El PC disponible es Windows 11, 12 GB RAM, alrededor de 85 GiB libres en F:, sin
 
 ## Acciones de dispositivo
 Solo se realizaron reinicio a recovery y pruebas de lectura/montaje read-only en directorios temporales de ramdisk. No se flasheó, borró, formateó, reparticionó ni modificó ninguna partición persistente.
+
+
+## Source integration update — 2026-12-24
+- The existing v8 recovery binary lacks the metadata-encryption routine and Keystore2 runtime files; it cannot create `dm-default-key` by fstab edits alone. Detailed binary inspection: `TWRP_V8_CRYPTO_BINARY_AUDIT_20261224.md`.
+- The PR branch now imports `init.recovery.crypto.rc`, which starts TEE on `on fs` and KeyMint/Gatekeeper only after `vendor.soter.teei.init=INIT_OK`; it sets executable mode on the three service binaries before start.
+- `twrp_dew.mk` conditionally inherits a local stock-OTA vendor package. The local extractor stages 56 required files and verifies all SHA-256 entries; proprietary blobs are excluded from the public repository.
+- Static ELF64 AArch64 dependency closure: 36 objects, 0 unresolved `DT_NEEDED`; this does not prove runtime symbol, linker namespace, Binder, VINTF, SELinux or KeyMint compatibility.
+- No native build, recovery boot with the new source, metadata mapping, FBE unlock or `/data` mount has been performed. No image was flashed.
