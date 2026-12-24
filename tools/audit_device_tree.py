@@ -159,7 +159,7 @@ def main() -> int:
         print("PASS TEE/KeyMint/Gatekeeper init structure and ordering")
 
     product = read("twrp_dew.mk")
-    if "inherit-product-if-exists, vendor/xiaomi/dew/dew-vendor.mk" not in product:
+    if "inherit-product, vendor/xiaomi/dew/dew-vendor.mk" not in product:
         errors.append("twrp_dew.mk does not inherit the optional local crypto vendor package")
     else:
         print("PASS optional local crypto vendor package hook")
