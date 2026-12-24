@@ -24,3 +24,11 @@ El recovery activo declara SDK 32; el vendor es Android 17/API 37. La compatibil
 
 ## Límites
 No hay build nativo de TWRP en esta máquina. La auditoría CI no compila recovery. No se han modificado particiones persistentes.
+
+
+## Revisión de consistencia adicional — 2026-12-24
+- Corregidas dos expresiones regulares en `tools/audit_device_tree.py`: las comprobaciones de `PLATFORM_VERSION` y `PLATFORM_SECURITY_PATCH` ahora capturan el valor makefile sin una barra invertida literal adicional. Antes, el auditor podía rechazar valores correctos aunque estuvieran presentes.
+- README reconciliado: las ocho particiones lógicas sí están activas en el `recovery.fstab` de esta rama. El montaje manual read-only documentado no demuestra todavía que el parser de TWRP las monte automáticamente.
+- El workflow de GitHub Actions se ha disparado para la actualización y está en cola; todavía no hay resultado final de CI para estos dos commits.
+- No se ha ejecutado compilación nativa. El host conectado sigue siendo Windows 11 con 12 GiB de RAM y 85.1 GiB libres en F:, sin distribución WSL instalada ni herramientas `repo/make/ninja/clang` disponibles.
+- No se ha generado ni flasheado una nueva imagen; no se han modificado particiones persistentes ni datos de usuario.
