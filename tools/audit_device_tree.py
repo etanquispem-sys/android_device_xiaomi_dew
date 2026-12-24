@@ -130,6 +130,45 @@ def main() -> int:
         if not (ROOT / "recovery/root" / normalized).is_file() and not (ROOT / normalized).is_file():
             errors.append(f"init imports path absent from tree: {target}")
 
+    crypto_rc = read("recovery/root/init.recovery.crypto.rc")
+    if "import /init.recovery.crypto.rc" not in init:
+        errors.append("main recovery init does not import the crypto service definitions")
+    else:
+        print("PASS crypto init is imported by the recovery init")
+    for service in (
+        "service teei_daemon",
+        "service vendor.keymint-beanpod",
+        "service vendor.gatekeeper",
+    ):
+        if service not in crypto_rc:
+            errors.append(f"crypto init service definition missing: {service}")
+    if "on fs" not in crypto_rc or "start teei_daemon" not in crypto_rc:
+        errors.append("crypto init must start TEE from the fs trigger")
+    if "on property:vendor.soter.teei.init=INIT_OK" not in crypto_rc:
+        errors.append("KeyMint/Gatekeeper must wait for the TEE-ready property")
+    if "init.svc.keystore2" in crypto_rc:
+        errors.append("crypto init contains the former keystore2/TEE startup dependency cycle")
+    for executable in (
+        "/vendor/bin/teei_daemon",
+        "/vendor/bin/hw/android.hardware.security.keymint@3.0-service.beanpod",
+        "/vendor/bin/hw/android.hardware.gatekeeper-service.beanpod",
+    ):
+        if f"chmod 0755 {executable}" not in crypto_rc:
+            errors.append(f"crypto init lacks executable-mode guard: {executable}")
+    if not any(error.startswith("crypto init") or error.startswith("main recovery init") for error in errors):
+        print("PASS TEE/KeyMint/Gatekeeper init structure and ordering")
+
+    product = read("twrp_dew.mk")
+    if "inherit-product-if-exists, vendor/xiaomi/dew/dew-vendor.mk" not in product:
+        errors.append("twrp_dew.mk does not inherit the optional local crypto vendor package")
+    else:
+        print("PASS optional local crypto vendor package hook")
+
+    if not (ROOT / "tools/extract_dew_crypto_vendor.ps1").is_file():
+        errors.append("local stock-OTA crypto vendor extractor missing")
+    else:
+        print("PASS local stock-OTA vendor extractor present")
+
     module_dir = ROOT / "recovery/root/lib/modules/dew"
     modules = sorted(module_dir.glob("*.ko")) if module_dir.is_dir() else []
     if modules:
