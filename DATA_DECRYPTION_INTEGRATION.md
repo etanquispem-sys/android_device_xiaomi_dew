@@ -47,3 +47,26 @@ Active recovery tested: TWRP 3.7.1_12-0, SDK 32, slot _b
 - No format, wipe, filesystem repair, repartition, erase, or persistent partition write was performed.
 - The phone was returned to Android and booted successfully; /data remained mounted on dm-62.
 - No new recovery image has been built or flashed.
+
+
+## Critical KeyMint anti-rollback correction (2026-12-24)
+Live properties read from the running ROM:
+- `ro.build.version.release=17`
+- `ro.build.version.security_patch=2026-11-01`
+- `ro.vendor.build.version.release=15`
+- `ro.vendor.build.version.security_patch=` (empty)
+- `ro.product.first_api_level=35`
+- `ro.board.first_api_level=30`
+
+The previous recovery build configuration used `PLATFORM_VERSION=99.87.36` and `PLATFORM_SECURITY_PATCH=2127-12-31`. Those placeholder/future values are not acceptable for a recovery that must ask the device's KeyMint to open existing key blobs. KeyMint implementations can enforce OS version and patch-level anti-rollback; a recovery reporting a fabricated newer version may make key upgrade/decryption fail.
+
+Corrected on the PR branch:
+- `PLATFORM_VERSION := 17`
+- `PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)`
+- `PLATFORM_SECURITY_PATCH := 2026-11-01`
+- `VENDOR_SECURITY_PATCH` intentionally left unset because the live vendor property is empty; do not fabricate it.
+
+CI now rejects placeholder versions, mismatched platform patch levels, and a synthesized vendor patch level. This is a source-level correction only. It has not yet been proven by a native recovery build or a KeyMint request in recovery.
+
+## Important Android 17 distinction
+The live stock userdata fstab does not declare `metadata_encryption=...:wrappedkey` or `wrappedkey_v0`. Do not add either option to recovery.fstab. Android 17 changes the hardware-wrapped-key implementation for devices that actually use wrapped keys, but that path is not evidenced for this userdata configuration.
