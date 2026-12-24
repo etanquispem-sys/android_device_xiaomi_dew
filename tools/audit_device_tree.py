@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only structural audit for the dew recovery device tree.
+"""Fail-fast structural checks for the dew recovery device tree.
 
-This intentionally does not claim to build TWRP or validate hardware/vendor ABI.
-Warnings are findings requiring maintainer review; only missing core source files
-or malformed repository structure fail CI.
+This is a source-level gate. It does not replace a native TWRP build or hardware
+validation of metadata encryption, KeyMint, Gatekeeper, TEE, touch, or USB.
 """
 from __future__ import annotations
 
@@ -30,76 +29,101 @@ def read(rel: str) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
+def parse_fstab(text: str) -> list[tuple[str, str, str, str]]:
+    entries = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split(None, 3)
+        if len(fields) == 4:
+            entries.append((fields[0], fields[1], fields[2], fields[3]))
+    return entries
+
+
 def main() -> int:
     errors: list[str] = []
-    warnings: list[str] = []
-
+    notes: list[str] = []
     print("dew device-tree structural audit")
     print(f"root: {ROOT}")
 
     for rel in REQUIRED:
-        if not (ROOT / rel).is_file():
-            errors.append(f"required file missing: {rel}")
+        if (ROOT / rel).is_file():
+            print(f"PASS required file: {rel}")
         else:
-            print(f"OK required: {rel}")
+            errors.append(f"required file missing: {rel}")
 
-    fstab = read("recovery.fstab")
-    active_logical = []
+    entries = parse_fstab(read("recovery.fstab"))
+    by_mount = {mount: (fs, device, flags) for mount, fs, device, flags in entries}
+
     for name in LOGICAL:
-        pattern = re.compile(rf"^\s*/dev/block/mapper/{re.escape(name)}\s+", re.M)
-        if pattern.search(fstab):
-            active_logical.append(name)
-    commented_logical = [name for name in LOGICAL
-                         if re.search(rf"^\s*#.*\b{re.escape(name)}\b", fstab, re.M)]
-    if active_logical:
-        print("INFO active logical fstab entries: " + ", ".join(active_logical))
-    else:
-        warnings.append("no active logical partition entries found in recovery.fstab")
-    if commented_logical:
-        warnings.append("logical partitions appear commented: " + ", ".join(commented_logical))
+        mount = "/" + name
+        entry = by_mount.get(mount)
+        if entry is None:
+            errors.append(f"missing active logical fstab entry: {mount}")
+            continue
+        fs, device, flags = entry
+        flagset = {item.strip().split("=", 1)[0] for item in flags.split(";")}
+        if "logical" not in flagset:
+            errors.append(f"{mount}: logical flag missing")
+        if "slotselect" not in flagset:
+            errors.append(f"{mount}: slotselect flag missing")
+        if fs != "erofs":
+            errors.append(f"{mount}: expected erofs, found {fs}")
+        if not device or device.startswith("/dev/block/by-name/"):
+            errors.append(f"{mount}: expected logical partition name, found {device!r}")
+    if not any(item.startswith("missing active logical") or item.startswith("/") for item in errors):
+        print(f"PASS logical fstab entries: {len(LOGICAL)}/{len(LOGICAL)}")
 
-    data_lines = [line for line in fstab.splitlines()
-                  if line.strip() and not line.lstrip().startswith("#")
-                  and re.search(r"\s/data(?:\s|$)", line)]
-    if not data_lines:
-        warnings.append("no active /data fstab entry found")
+    data = by_mount.get("/data")
+    if data is None:
+        errors.append("missing active /data fstab entry")
     else:
-        data_entry = " ".join(data_lines)
-        if "fileencryption=" not in data_entry:
-            warnings.append("/data entry has no fileencryption option")
-        if "keydirectory=" not in data_entry:
-            warnings.append("/data entry has no keydirectory option; metadata-encryption setup needs separate verification")
+        flags = data[2]
+        if "fileencryption=" not in flags:
+            errors.append("/data: fileencryption option missing")
+        if "keydirectory=/metadata/vold/metadata_encryption" not in flags:
+            errors.append("/data: expected metadata keydirectory missing")
+        if "inlinecrypt" not in flags:
+            errors.append("/data: inlinecrypt option missing")
+        if all(token in flags for token in (
+            "fileencryption=", "keydirectory=/metadata/vold/metadata_encryption", "inlinecrypt"
+        )):
+            print("PASS /data encryption fstab declarations")
 
     board = read("BoardConfig.mk")
     patch = re.search(r"^\s*PLATFORM_SECURITY_PATCH\s*:?=\s*(\S+)", board, re.M)
     if patch and re.match(r"^2\d{3}-\d{2}-\d{2}$", patch.group(1)):
-        warnings.append(f"unusually future PLATFORM_SECURITY_PATCH value: {patch.group(1)}")
+        notes.append(f"review security patch value against target firmware: {patch.group(1)}")
     version = re.search(r"^\s*PLATFORM_VERSION\s*:?=\s*(\S+)", board, re.M)
     if version and version.group(1).startswith("99."):
-        warnings.append(f"placeholder-looking PLATFORM_VERSION: {version.group(1)}")
+        notes.append(f"confirm placeholder-like PLATFORM_VERSION against pinned TWRP base: {version.group(1)}")
 
     init = read("recovery/root/init.recovery.mt6768.rc")
     for target in re.findall(r"^\s*import\s+(\S+)", init, re.M):
         normalized = target.lstrip("/")
         if not (ROOT / "recovery/root" / normalized).is_file() and not (ROOT / normalized).is_file():
-            warnings.append(f"init imports path not present in tree: {target}")
+            errors.append(f"init imports path absent from tree: {target}")
 
-    modules = list((ROOT / "recovery/root/lib/modules/dew").glob("*.ko")) if (ROOT / "recovery/root/lib/modules/dew").is_dir() else []
+    module_dir = ROOT / "recovery/root/lib/modules/dew"
+    modules = sorted(module_dir.glob("*.ko")) if module_dir.is_dir() else []
     if modules:
-        print(f"INFO touch module files present: {len(modules)} (runtime compatibility NOT verified)")
+        print(f"INFO touch modules present: {len(modules)}; ABI/runtime load still needs device validation")
     else:
-        warnings.append("no dew touch .ko modules found under recovery/root/lib/modules/dew")
+        notes.append("no dew touch .ko modules found")
 
     if not (ROOT / ".github/workflows").is_dir():
-        warnings.append("no repository-local GitHub Actions workflow directory found")
+        errors.append("GitHub Actions workflow directory missing")
+    else:
+        print("PASS GitHub Actions workflow directory")
 
-    for item in warnings:
-        print(f"WARNING: {item}")
-    for item in errors:
-        print(f"ERROR: {item}")
+    for note in notes:
+        print(f"NOTE: {note}")
+    for error in errors:
+        print(f"FAIL: {error}")
 
-    print(f"RESULT: {len(errors)} error(s), {len(warnings)} warning(s)")
-    print("LIMITATION: this is static structure checking only; no TWRP build, crypto, ABI, or device test is performed.")
+    print(f"RESULT: {'PASS' if not errors else 'FAIL'}; {len(errors)} error(s), {len(notes)} note(s)")
+    print("SCOPE: source structure only; no TWRP build, crypto, ABI, or hardware claim.")
     return 1 if errors else 0
 
 
