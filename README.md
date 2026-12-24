@@ -57,7 +57,10 @@ mka vendorbootimage
 ### Recovery
 - [ ] Verificar que compila de forma limpia desde un manifest fijado
 - [ ] Confirmar esquema A/B, Virtual A/B, particiones dinámicas y sintaxis de `recovery.fstab`
-- [ ] Implementar metadata encryption y descifrado FBE de `/data` de forma compatible con los HAL vendor
+- [ ] Integrar y compilar policy SELinux de recovery para Microtrust/KeyMint/Beanpod
+- [ ] Arrancar TEE/KeyMint/Gatekeeper en recovery y validar Binder/VINTF + linker namespace
+- [ ] Crear dm-default-key, montar F2FS y desbloquear FBE v2 con credenciales
+- [ ] Generar una imagen reproducible; todavía no existe una imagen nueva
 - [ ] Probar arranque, touch, pantalla, ADB, MTP, sideload y reinicios
 - [ ] Probar backups/restores y particiones críticas con una matriz de pruebas documentada
 - [ ] Documentar errores conocidos y hashes de cada imagen candidata
@@ -69,6 +72,14 @@ mka vendorbootimage
 - [ ] `extract-files.sh` + `proprietary-files.txt` y árbol de vendor
 - [ ] HALs: audio, cámara, sensores, gráficos, RIL/telefonía, WiFi/BT
 - [ ] sepolicy, overlays, manifiestos y matrices de compatibilidad
+
+## Auditorías de cifrado de /data
+
+- [PBRP miatoll como referencia de fstab/FBEv2](PBRP_MIATOLL_REFERENCE_AUDIT_20261224.md) (no se copió su HAL Qualcomm).
+- [Integración de metadata encryption en dew](DEW_METADATA_ENCRYPTION_INTEGRATION_20261224.md).
+- [Bloqueo de SELinux para Microtrust/KeyMint en recovery](DEW_RECOVERY_SELINUX_BLOCKER_20261224.md).
+
+Estado actual: la entrada de recovery declara AES-256-XTS para metadata encryption, pero el RC de TEE/KeyMint permanece desactivado hasta integrar la policy SELinux. No hay una imagen compilada ni descifrado validado.
 
 ## Cómo contribuir
 
