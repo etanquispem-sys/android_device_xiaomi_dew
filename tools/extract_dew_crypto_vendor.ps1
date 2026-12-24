@@ -63,9 +63,10 @@ foreach($e in $Map){
 $Mk=[System.Collections.Generic.List[string]]::new()
 $Mk.Add('# Generated from the matching dew OS4.0.8.0.XBNMIXM OTA.')
 $Mk.Add('# Proprietary blobs are local and are not committed to the device-tree repository.')
-$Mk.Add('PRODUCT_COPY_FILES += \\')
+$Slash=[char]92
+$Mk.Add('PRODUCT_COPY_FILES += '+$Slash)
 for($i=0;$i -lt $Mks.Count;$i++){
-  if($i -lt $Mks.Count-1){$Mk.Add('    '+$Mks[$i]+' \\')}else{$Mk.Add('    '+$Mks[$i])}
+  if($i -lt $Mks.Count-1){$Mk.Add('    '+$Mks[$i]+' '+$Slash)}else{$Mk.Add('    '+$Mks[$i])}
 }
 $List.Add("OTA libapexsupport.so verified identical to device-tree copy; SHA256=$ApexHash")
 $List.Add('Stock microtrust.rc, init_thh, Soter keybox provisioning and post-fs-data directory creation are intentionally excluded.')
