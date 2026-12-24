@@ -159,7 +159,7 @@ def main() -> int:
     ):
         if f"chmod 0755 {executable}" not in crypto_rc:
             errors.append(f"crypto init lacks executable-mode guard: {executable}")
-    if not any(error.startswith("crypto init") for error in errors):
+    if not any(error.startswith(("crypto init", "experimental crypto init")) for error in errors):
         print("PASS experimental TEE/KeyMint/Gatekeeper RC structure (not activated)")
 
     product = read("twrp_dew.mk")
