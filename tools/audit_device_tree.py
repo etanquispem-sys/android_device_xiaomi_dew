@@ -109,13 +109,13 @@ def main() -> int:
     patch = re.search(r"^\s*PLATFORM_SECURITY_PATCH\s*:?=\s*(\S+)", board, re.M)
     if patch and re.match(r"^2\d{3}-\d{2}-\d{2}$", patch.group(1)):
         notes.append(f"review security patch value against target firmware: {patch.group(1)}")
-    version = re.search(r"^ *PLATFORM_VERSION *:?= *(\\S+)", board, re.M)
+    version = re.search(r"^ *PLATFORM_VERSION *:?= *(\S+)", board, re.M)
     if not version or version.group(1) != "17":
         errors.append("BoardConfig: PLATFORM_VERSION must match installed Android release 17 for KeyMint")
     else:
         print("PASS PLATFORM_VERSION=17")
 
-    patch_level = re.search(r"^ *PLATFORM_SECURITY_PATCH *:?= *(\\S+)", board, re.M)
+    patch_level = re.search(r"^ *PLATFORM_SECURITY_PATCH *:?= *(\S+)", board, re.M)
     if not patch_level or patch_level.group(1) != "2026-11-01":
         errors.append("BoardConfig: PLATFORM_SECURITY_PATCH must match installed ROM 2026-11-01")
     else:
